@@ -1,0 +1,166 @@
+# Reviewed mapping for the FM_LnD 10k sample (12 tables).
+# Started from `intake discover` (mapping.draft.yaml). Every change from the draft
+# is marked "# CHANGED" and explained in DECISIONS.md (D-ids in brackets).
+client: fm_lnd_10k
+source: 10k_data
+options:
+  timezone: UTC              # data is naive; assumed UTC [D6]
+  drop_future_events: true   # run with --now 2028-10-13 so nothing real is "future" [D5]
+tables:
+  customer_profile:
+    shape: entity_master
+    entity: customer_id
+    lifelong:
+    - relationship_open_date
+    - acc_cre_ts
+    - relationship_close_date
+    - kyc_last_review_date
+
+  txn_event:
+    shape: event_stream
+    entity: customer_id
+    time: record_available_timestamp   # when the bank knew; point-in-time correct [D7]
+    source_name: transaction
+    fields:
+      drop:
+      - txn_event_id
+      - link_reference
+      - linked_event_id
+      - product_id
+      - merchant_id
+      - reversed_transaction_id
+      - account_number_masked
+      - alert_id
+      - event_timestamp        # CHANGED: date-as-value [D8]
+      - posted_timestamp       # CHANGED [D8]
+      - settlement_timestamp   # CHANGED [D8]
+      numeric: [amount, balance_before, fx_rate]   # CHANGED: report forecast only [D10]
+
+  interaction_event:
+    shape: event_stream
+    entity: customer_id
+    time: event_time
+    source_name: app
+    fields:
+      drop:
+      - event_id
+      - session_id
+      - event_sequence_number
+      - transaction_id
+      numeric: [amt_txn]   # CHANGED [D10]
+
+  session:
+    shape: event_stream
+    entity: customer_id
+    time: session_start
+    source_name: app
+    fields:
+      drop:
+      - session_id
+      - device_id
+      - ip_address_hash
+      - geo_location_hash
+      - session_end   # CHANGED [D8]
+
+  product_event:
+    shape: event_stream
+    entity: customer_id
+    time: event_date
+    source_name: transaction   # CHANGED from app: account lifecycle, not app behaviour [D9]
+    fields:
+      drop:
+      - prd_event_id
+      - product_id
+      - application_id
+      numeric: [approved_amount]   # CHANGED [D10]
+
+  product_snapshot:
+    shape: periodic_snapshot
+    entity: customer_id
+    time: snapshot_date
+    source_name: transaction
+    emit: changes_only
+    snapshot_of: product_id
+    fields:
+      drop:
+      - product_id
+      - account_number_masked
+      - linked_product_id
+      - open_date                # CHANGED [D8]
+      - close_date               # CHANGED [D8]
+      - delinquency_start_date   # CHANGED [D8]
+      - last_statement_date      # CHANGED [D8]
+      - last_due_date            # CHANGED [D8]
+      numeric: [current_balance, interest_rate_pct, overdue_amount, overdue_principal_amt,
+                principal_amount, sanctioned_amount, instalment_amount, minimum_due]   # CHANGED [D10]
+
+  customer_snapshot:
+    shape: periodic_snapshot
+    entity: customer_id
+    time: snapshot_date
+    source_name: transaction   # CHANGED from app (discover's fallback): financial state [D9]
+    emit: changes_only
+    fields:
+      drop:
+      - credit_score_bureau_date     # CHANGED [D8]
+      - credit_score_internal_date   # CHANGED [D8]
+      numeric: [credit_score_bureau, credit_score_internal, total_aum]   # CHANGED [D10]
+
+  fraud_case:
+    shape: event_stream
+    entity: customer_id
+    time: alert_timestamp
+    source_name: communication
+    fields:
+      drop:
+      - alert_id
+      - fraud_case_id
+      - case_open_timestamp   # CHANGED [D8]
+
+  fraud_case_snapshot:
+    shape: child_of_event
+    time: snapshot_date
+    source_name: communication
+    resolve_entity_via:
+      parent: fraud_case
+      key: alert_id
+    fields:
+      drop:
+      - alert_id
+      - disposition_timestamp   # CHANGED [D8]
+      numeric: [total_exposure_amount, confirmed_loss_amount]   # CHANGED [D10]
+
+  collections_case:
+    shape: event_stream
+    entity: customer_id
+    time: case_open_timestamp
+    source_name: communication
+    fields:
+      drop:
+      - collection_case_id
+      - product_id
+      - promise_made_timestamp   # CHANGED [D8]
+      - promise_date             # CHANGED [D8]
+      - arrangement_start_date   # CHANGED [D8]
+      numeric: [outstanding_at_assignment, instalment_amount]   # CHANGED [D10]
+
+  collections_case_snapshot:
+    shape: child_of_event
+    time: snapshot_date
+    source_name: communication
+    resolve_entity_via:
+      parent: collections_case
+      key: collection_case_id
+    fields:
+      drop:
+      - collection_case_id
+      - action_id
+      - action_timestamp   # CHANGED [D8]
+      numeric: [amount_collected_to_date, action_amount_collected]   # CHANGED [D10]
+
+  merchant:
+    shape: dimension
+    action: drop   # kept as drafted; enriching txn_event with primary_mcc is an option [A6]
+    fields:
+      drop:
+      - merchant_id

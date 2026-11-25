@@ -1,0 +1,11 @@
+# intake (versions the 10k run was made with; same versions give byte-identical output)
+polars==1.44.2
+pyarrow==26.0.1
+pyyaml
+numpy
+psutil
+pytest
+
+# pragmatiq, pinned to the commit the intake was bound and tested against (unmodified upstream).
+# [train] adds lightning for pretraining; torch comes in as a pragmatiq dependency.
+pragmatiq[train] @ git+https://github.com/dynamiq-ai/pragmatiq@eb6928c6b33d3c6010f04a4286aa52426654a78d

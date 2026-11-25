@@ -1,0 +1,281 @@
+diff --git a/intake/__init__.py b/intake/__init__.py
+index 25d99a4..afcf2b1 100644
+--- a/intake/__init__.py
++++ b/intake/__init__.py
+@@ -1,3 +1,3 @@
+-"""fluxtra-intake: client tables in, fluxtra's two contract files out."""
++"""fluxtra-intake: client tables in, pragmatiq's two contract files out."""
+ 
+ __version__ = "0.1.0"
+diff --git a/intake/api.py b/intake/api.py
+index a4595ca..fd7c495 100644
+--- a/intake/api.py
++++ b/intake/api.py
+@@ -1,7 +1,7 @@
+ """Everything the CLI can do, callable from Python.
+ 
+ All the logic lives here; intake/cli.py only parses arguments and prints.
+-That is the same split fluxtra uses, so anything you can run in a terminal you
++That is the same split pragmatiq uses, so anything you can run in a terminal you
+ can run in a notebook and the other way round.
+ """
+ 
+diff --git a/intake/build.py b/intake/build.py
+index 8d32c21..e6e55ff 100644
+--- a/intake/build.py
++++ b/intake/build.py
+@@ -30,11 +30,11 @@ from .shapes import UID_SHIFT, changes_only, master_attributes, master_latest, \
+     master_lifelong, melt_table, sort_events
+ from .stage import GROWTH, TablePlan, first_code, read_partition
+ 
+-# the contract, imported from fluxtra when it is installed so the two can
++# the contract, imported from pragmatiq when it is installed so the two can
+ # never drift; the copy keeps this package usable on its own
+ try:
+-    from fluxtra.core.schema import EVENTS_SCHEMA, PROFILES_SCHEMA
+-except ImportError:  # pragma: no cover - exercised only without fluxtra
++    from pragmatiq.core.schema import EVENTS_SCHEMA, PROFILES_SCHEMA
++except ImportError:  # pragma: no cover - exercised only without pragmatiq
+     EVENTS_SCHEMA = pa.schema([
+         pa.field("user_id", pa.string(), nullable=False),
+         pa.field("ts", pa.timestamp("us"), nullable=False),
+@@ -52,7 +52,7 @@ except ImportError:  # pragma: no cover - exercised only without fluxtra
+ 
+ # rows per parquet row group in the output. Fixed, not tied to how ranges
+ # were cut, so the same input gives byte-identical files on any machine.
+-# Well under fluxtra's 4M-row limit for parallel tokenizing.
++# Well under pragmatiq's 4M-row limit for parallel tokenizing.
+ ROW_GROUP_ROWS = 131_072
+ 
+ # share of the free RAM (and of the GPU cap) one range may use
+diff --git a/intake/cli.py b/intake/cli.py
+index a2021eb..653aea8 100644
+--- a/intake/cli.py
++++ b/intake/cli.py
+@@ -21,10 +21,10 @@ def build_parser() -> argparse.ArgumentParser:
+     """Every command and flag the tool accepts."""
+     parser = argparse.ArgumentParser(
+         prog="fluxtra-intake",
+-        description="Turn client tables into the two files fluxtra reads.")
++        description="Turn client tables into the two files pragmatiq reads.")
+     parser.add_argument('--device', type=str, default='auto',
+                         choices=['auto', 'cuda', 'cpu'],
+-                        help='where to run; auto honours FLUXTRA_DEVICE')
++                        help='where to run; auto honours PRAGMATIQ_DEVICE')
+     parser.add_argument('--memory-fraction', type=float, default=None,
+                         help='share of free RAM the run may use (default 0.85)')
+     parser.add_argument('--gpu-memory-fraction', type=float, default=None,
+diff --git a/intake/connect.py b/intake/connect.py
+index f7879ce..961be4e 100644
+--- a/intake/connect.py
++++ b/intake/connect.py
+@@ -1,8 +1,8 @@
+ """Getting the data in, from wherever the client keeps it.
+ 
+-Fluxtra already resolves any path or URL through one fsspec-backed helper and
++Pragmatiq already resolves any path or URL through one fsspec-backed helper and
+ stages remote inputs to local scratch. We reuse that rather than inventing a
+-second way to read a bucket. Without fluxtra installed, local paths still work
++second way to read a bucket. Without pragmatiq installed, local paths still work
+ and a remote URL says exactly which package is missing.
+ """
+ 
+@@ -20,7 +20,7 @@ import yaml
+ 
+ log = logging.getLogger(__name__)
+ 
+-# schemes fluxtra's storage layer understands, each behind an optional extra
++# schemes pragmatiq's storage layer understands, each behind an optional extra
+ REMOTE_SCHEMES = ("s3://", "gs://", "gcs://", "az://", "abfs://", "abfss://",
+                   "adl://", "memory://", "http://", "https://")
+ 
+@@ -93,7 +93,7 @@ def staged(src: Source, keep: bool = False):
+ 
+     Local paths are handed back untouched - no copy, no temp directory. A
+     remote URI is materialised to scratch and removed afterwards, which is the
+-    same stage-in behaviour the rest of fluxtra uses at its api boundary.
++    same stage-in behaviour the rest of pragmatiq uses at its api boundary.
+     """
+     if not src.is_remote:
+         path = Path(src.uri)
+@@ -105,11 +105,11 @@ def staged(src: Source, keep: bool = False):
+     _check_credentials(src)
+ 
+     try:
+-        from fluxtra.storage.cache import materialize_dir
++        from pragmatiq.storage.cache import materialize_dir
+     except ImportError as exc:
+         raise ConnectError(
+-            f"reading {src.uri} needs fluxtra's storage layer "
+-            f"(pip install fluxtra[aws] / [gcp] / [azure]); {exc}") from exc
++            f"reading {src.uri} needs pragmatiq's storage layer "
++            f"(pip install 'pragmatiq[s3]' / [gcs] / [azure]); {exc}") from exc
+ 
+     scratch = Path(tempfile.mkdtemp(prefix="fluxtra-intake-src-"))
+     try:
+@@ -137,11 +137,11 @@ def staged_out(dest: str, keep: bool = False):
+         return
+ 
+     try:
+-        from fluxtra.storage.cache import put_dir
++        from pragmatiq.storage.cache import put_dir
+     except ImportError as exc:
+         raise ConnectError(
+-            f"writing to {dest} needs fluxtra's storage layer "
+-            f"(pip install fluxtra[aws] / [gcp] / [azure]); {exc}") from exc
++            f"writing to {dest} needs pragmatiq's storage layer "
++            f"(pip install 'pragmatiq[s3]' / [gcs] / [azure]); {exc}") from exc
+ 
+     scratch = Path(tempfile.mkdtemp(prefix="fluxtra-intake-out-"))
+     try:
+diff --git a/intake/discover.py b/intake/discover.py
+index 4b69918..66f87a0 100644
+--- a/intake/discover.py
++++ b/intake/discover.py
+@@ -42,7 +42,7 @@ EVENT_TIME_PATTERNS = (r"_timestamp$", r"_at$", r"^event_time", r"occurred",
+ # no behaviour in them
+ ID_PATTERNS = (r"_id$", r"^id$", r"_hash$", r"_masked$", r"_number$", r"_reference$")
+ 
+-# the four source names fluxtra's contract accepts, and the words that hint
++# the four source names pragmatiq's contract accepts, and the words that hint
+ # at each. Anything unmatched falls back to "app" with a comment for review.
+ SOURCE_HINTS = {
+     "transaction": ("txn", "transaction", "payment", "card", "balance", "product_snapshot"),
+diff --git a/intake/engine.py b/intake/engine.py
+index 8fd622b..1d962c1 100644
+--- a/intake/engine.py
++++ b/intake/engine.py
+@@ -23,8 +23,8 @@ from .resources import gpu_memory
+ 
+ log = logging.getLogger(__name__)
+ 
+-# same env var the rest of fluxtra uses, so one setting controls the whole tool
+-DEVICE_ENV = "FLUXTRA_DEVICE"
++# same env var the rest of pragmatiq uses, so one setting controls the whole tool
++DEVICE_ENV = "PRAGMATIQ_DEVICE"
+ 
+ # cudf-polars defaults to CUDA managed memory, which lets the driver move GPU
+ # pages into host RAM when the card fills up. With little RAM and no swap that
+@@ -85,7 +85,7 @@ def _probe_gpu():
+ def resolve_engine(device: str = "auto", gpu_cap: int = 0) -> Engine:
+     """Pick the execution engine for this run.
+ 
+-    ``device`` is "auto", "cuda" or "cpu". FLUXTRA_DEVICE overrides "auto" so a
++    ``device`` is "auto", "cuda" or "cpu". PRAGMATIQ_DEVICE overrides "auto" so a
+     scheduler can force a device without changing the command. ``gpu_cap`` is
+     the most the GPU memory pool may allocate, in bytes.
+     """
+diff --git a/intake/mapping.py b/intake/mapping.py
+index e14b2c2..7f53818 100644
+--- a/intake/mapping.py
++++ b/intake/mapping.py
+@@ -228,7 +228,7 @@ def _check_cross_table(m: Mapping, path: Path) -> None:
+     if not masters:
+         raise MappingError(f"{path}: no entity_master table, so no profiles can be built")
+ 
+-    # a source name the contract does not know will fail fluxtra validate later,
++    # a source name the contract does not know will fail pragmatiq validate later,
+     # so catch it here where the error can name the table and the fix
+     allowed = _contract_sources()
+     if allowed:
+@@ -236,14 +236,14 @@ def _check_cross_table(m: Mapping, path: Path) -> None:
+             if t.source_name and t.source_name not in allowed:
+                 raise MappingError(
+                     f"{path}: table {t.name!r} uses source {t.source_name!r}, which is not in "
+-                    f"the fluxtra contract {sorted(allowed)}. Either map it onto one of those, "
+-                    f"or add the name to SOURCES in fluxtra/core/schema.py.")
++                    f"the pragmatiq contract {sorted(allowed)}. Either map it onto one of those, "
++                    f"or add the name to SOURCES in pragmatiq/core/schema.py.")
+ 
+ 
+ def _contract_sources() -> set[str]:
+-    """The event source names fluxtra will accept, if fluxtra is importable."""
++    """The event source names pragmatiq will accept, if pragmatiq is importable."""
+     try:
+-        from fluxtra.core.schema import SOURCES
++        from pragmatiq.core.schema import SOURCES
+     except ImportError:
+         return set()
+     return set(SOURCES)
+diff --git a/intake/report.py b/intake/report.py
+index 5ba0b87..be69583 100644
+--- a/intake/report.py
++++ b/intake/report.py
+@@ -21,7 +21,7 @@ import numpy as np
+ import polars as pl
+ import pyarrow.parquet as pq
+ 
+-# the tokenizer's own thresholds (fluxtra/data/tokenizer.py, TokenizerConfig).
++# the tokenizer's own thresholds (pragmatiq/data/tokenizer.py, TokenizerConfig).
+ # A field above the categorical threshold goes to BPE, which is where a
+ # vocabulary fills up with strings that can never repeat.
+ CATEGORICAL_THRESHOLD = 1000
+diff --git a/intake/resources.py b/intake/resources.py
+index 0f37178..744ba1e 100644
+--- a/intake/resources.py
++++ b/intake/resources.py
+@@ -13,7 +13,7 @@ Two different memories matter and they are easy to confuse:
+ 
+ Intake caps each one separately at a fraction of what is free when the run
+ starts (85% by default), and sizes every piece of work to fit under the cap.
+-The same pattern fluxtra uses for its training batch size, applied to data.
++The same pattern pragmatiq uses for its training batch size, applied to data.
+ """
+ 
+ from __future__ import annotations
+diff --git a/tests/test_pragmatiq_binding.py b/tests/test_pragmatiq_binding.py
+new file mode 100644
+index 0000000..9e5fae3
+--- /dev/null
++++ b/tests/test_pragmatiq_binding.py
+@@ -0,0 +1,50 @@
++"""The intake must take its contract from pragmatiq, not from a private copy.
++
++As received, the intake looked for a package called ``fluxtra``. With only
++pragmatiq installed that import fails, the ImportError is swallowed, and the
++intake falls back to its own copy of the schemas with the source-name check
++switched off. These tests fail in that state and pass once it is bound to
++pragmatiq.
++"""
++
++import fsspec
++import pyarrow as pa
++import pyarrow.parquet as pq
++import pytest
++
++pragmatiq_schema = pytest.importorskip("pragmatiq.core.schema")
++
++from intake import build, connect, engine, mapping  # noqa: E402
++
++
++def test_contract_schemas_come_from_pragmatiq():
++    assert build.EVENTS_SCHEMA is pragmatiq_schema.EVENTS_SCHEMA
++    assert build.PROFILES_SCHEMA is pragmatiq_schema.PROFILES_SCHEMA
++
++
++def test_source_names_are_checked_against_pragmatiq(tmp_path):
++    assert mapping._contract_sources() == set(pragmatiq_schema.SOURCES)
++    bad = tmp_path / "mapping.yaml"
++    bad.write_text(
++        "client: t\n"
++        "tables:\n"
++        "  customers: {shape: entity_master, entity: cid}\n"
++        "  txns: {shape: event_stream, entity: cid, time: ts, source_name: payments}\n",
++        encoding="utf-8")
++    with pytest.raises(mapping.MappingError, match="pragmatiq"):
++        mapping.load_mapping(bad)
++
++
++def test_device_env_var_is_pragmatiqs(monkeypatch):
++    assert engine.DEVICE_ENV == "PRAGMATIQ_DEVICE"
++    monkeypatch.setenv("PRAGMATIQ_DEVICE", "cpu")
++    assert engine.resolve_engine("auto").device == "cpu"
++
++
++def test_remote_source_is_staged_through_pragmatiq_storage():
++    fs = fsspec.filesystem("memory")
++    with fs.open("/bucket/data/customers.parquet", "wb") as f:
++        pq.write_table(pa.table({"cid": ["a"]}), f)
++    src = connect.Source(name="mem", uri="memory://bucket/data")
++    with connect.staged(src) as path:
++        assert (path / "customers.parquet").exists()

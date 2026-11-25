@@ -1,0 +1,14 @@
+# data never goes to git: source tables, intake outputs, tokens, embeddings
+data/
+*.parquet
+*.arrows
+intake_out*/
+_work/
+intake_work_*/
+runs/
+
+# environments and caches
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

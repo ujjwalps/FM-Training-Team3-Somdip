@@ -1,0 +1,52 @@
+python - << 'EOF'
+import polars as pl
+d = "../10k_data"
+case = pl.scan_parquet(f"{d}/collections_case/*.parquet").select("collection_case_id", "customer_id")
+snap = pl.scan_parquet(f"{d}/collections_case_snapshot/*.parquet").select("collection_case_id", "snapshot_date", "case_status") 
+joined = snap.join(case, on="collection_case_id", how="left").collect()
+print(joined.head(5))
+print("snapshot rows:", joined.height, "| no customer found:", joined["customer_id"].null_count())
+multi = case.group_by("collection_case_id").agg(pl.col("customer_id").n_unique().alias("n")).filter(pl.col("n") > 1)
+print("cases owned by >1 customer:", multi.collect().height)
+EOF
+shape: (5, 4)
+┌────────────────────┬───────────────┬─────────────┬───────────────┐
+│ collection_case_id ┆ snapshot_date ┆ case_status ┆ customer_id   │
+│ ---                ┆ ---           ┆ ---         ┆ ---           │
+│ str                ┆ date          ┆ str         ┆ str           │
+╞════════════════════╪═══════════════╪═════════════╪═══════════════╡
+│ COL0720017000      ┆ 2028-09-02    ┆ OPEN        ┆ CIN0009920017 │
+│ COL0720017000      ┆ 2028-09-09    ┆ OPEN        ┆ CIN0009920017 │
+│ COL0720017000      ┆ 2028-09-16    ┆ OPEN        ┆ CIN0009920017 │
+│ COL0720019000      ┆ 2028-05-19    ┆ OPEN        ┆ CIN0009920019 │
+│ COL0720019000      ┆ 2028-05-26    ┆ OPEN        ┆ CIN0009920019 │
+└────────────────────┴───────────────┴─────────────┴───────────────┘
+snapshot rows: 4394 | no customer found: 0
+cases owned by >1 customer: 0
+  FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  python - << 'EOF'
+from intake.mapping import load_mapping
+from intake.tables import open_table
+m = load_mapping("mappings/fm_lnd_10k.yaml")
+for t in m.active():
+    print(f"{t.name:26s} {t.shape:18s} entity={t.entity}  time={t.time}  source={t.source_name}")
+t = m.tables["txn_event"]
+schema = open_table("../10k_data", "txn_event").schema
+fields = t.fields.resolve(list(schema), t.reserved_columns())
+print("\ntxn_event columns:", len(schema), "| reserved:", t.reserved_columns(), "| dropped:", len(t.fields.drop))
+print("becomes fields:", len(fields), fields)
+EOF
+customer_profile           entity_master      entity=customer_id  time=None  source=None
+txn_event                  event_stream       entity=customer_id  time=record_available_timestamp  source=transaction
+interaction_event          event_stream       entity=customer_id  time=event_time  source=app
+session                    event_stream       entity=customer_id  time=session_start  source=app
+product_event              event_stream       entity=customer_id  time=event_date  source=transaction
+product_snapshot           periodic_snapshot  entity=customer_id  time=snapshot_date  source=transaction
+customer_snapshot          periodic_snapshot  entity=customer_id  time=snapshot_date  source=transaction
+fraud_case                 event_stream       entity=customer_id  time=alert_timestamp  source=communication
+fraud_case_snapshot        child_of_event     entity=None  time=snapshot_date  source=communication
+collections_case           event_stream       entity=customer_id  time=case_open_timestamp  source=communication
+collections_case_snapshot  child_of_event     entity=None  time=snapshot_date  source=communication
+merchant                   dimension          entity=None  time=None  source=None
+
+txn_event columns: 38 | reserved: ['customer_id', 'record_available_timestamp'] | dropped: 11
+becomes fields: 25 ['record_type', 'amount', 'currency', 'fx_rate', 'balance_before', 'decision', 'posting_status', 'decline_category', 'is_customer_caused', 'txn_channel', 'initiator_type', 'pos_entry_mode', 'transaction_type', 'category', 'merchant_country', 'customer_country_code', 'is_recurring', 'debit_credit_indicator', 'counterparty_type', 'payment_funding_product', 'cvv_result', 'pin_verified_flag', 'threeds_flag', 'threeds_outcome', 'is_fraud_flagged']
