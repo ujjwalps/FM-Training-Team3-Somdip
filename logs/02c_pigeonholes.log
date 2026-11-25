@@ -1,0 +1,18 @@
+txn_event
+   part-00000.arrows    71,154 rows   codes 0-62
+   part-00001.arrows    69,348 rows   codes 63-124
+   part-00002.arrows    68,584 rows   codes 125-187
+   part-00003.arrows    63,980 rows   codes 188-249
+   part-00004.arrows    71,587 rows   codes 250-312
+   part-00005.arrows    63,281 rows   codes 313-374
+   part-00006.arrows    69,486 rows   codes 375-437
+   part-00007.arrows    63,477 rows   codes 438-499
+session
+   part-00000.arrows     5,571 rows   codes 0-62
+   part-00001.arrows     5,489 rows   codes 63-124
+   part-00002.arrows     5,008 rows   codes 125-187
+   part-00003.arrows     4,938 rows   codes 188-249
+   part-00004.arrows     5,558 rows   codes 250-312
+   part-00005.arrows     5,080 rows   codes 313-374
+   part-00006.arrows     5,697 rows   codes 375-437
+   part-00007.arrows     4,940 rows   codes 438-499

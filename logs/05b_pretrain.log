@@ -1,0 +1,14 @@
+step 1/300  loss 7.9709  mlm_acc 0.000  606 tok/s  eta 44.5m
+step 10/300  loss 7.9438  mlm_acc 0.000  763 tok/s  eta 37.7m
+step 20/300  loss 7.8452  mlm_acc 0.004  977 tok/s  eta 35.1m
+step 30/300  loss 7.6645  mlm_acc 0.018  1,143 tok/s  eta 35.3m
+step 40/300  loss 7.3620  mlm_acc 0.027  1,262 tok/s  eta 34.5m
+step 50/300  loss 7.1468  mlm_acc 0.026  1,315 tok/s  eta 33.1m
+step 60/300  loss 6.8270  mlm_acc 0.022  1,339 tok/s  eta 32.4m
+step 70/300  loss 6.4631  mlm_acc 0.024  1,315 tok/s  eta 31.6m
+step 80/300  loss 6.1004  mlm_acc 0.121  1,349 tok/s  eta 30.2m
+step 90/300  loss 5.8741  mlm_acc 0.031  1,389 tok/s  eta 28.5m
+step 100/300  loss 5.7158  mlm_acc 0.022  1,420 tok/s  eta 26.8m
+step 110/300  loss 5.5487  mlm_acc 0.057  1,787 tok/s  eta 24.1m
+step 120/300  loss 5.4030  mlm_acc 0.073  2,118 tok/s  eta 21.5m
+step 130/300  loss 5.1132  mlm_acc 0.052  2,402 tok/s  eta 19.3m

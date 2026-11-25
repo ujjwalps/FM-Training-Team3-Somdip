@@ -1,0 +1,19 @@
+tokenizer fitted: 132 keys, vocab=2884 (0 bpe)
+{
+  "tokenizer_hash": "6f3d569efe1afa722329851381010b26e0a2b522fe7b2afcb84e010e989dbc95",
+  "bands": [
+    8,
+    32,
+    128,
+    512,
+    2048,
+    8192,
+    1000000
+  ],
+  "max_events_per_user": 6500,
+  "n_users": 476,
+  "n_shards": 5,
+  "total_tokens": 13627308,
+  "total_events": 1488155,
+  "vocab_size": 2884
+}

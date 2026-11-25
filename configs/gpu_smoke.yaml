@@ -1,0 +1,8 @@
+# First run on the GPU server: same short check, on the GPU, small model, full data.
+max_steps: 50
+warmup_steps: 10
+log_every: 5
+token_budget: 16384
+checkpoint_every_min: 5.0
+accelerator: auto
+seed: 0

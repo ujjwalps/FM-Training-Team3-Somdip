@@ -1,0 +1,36 @@
+{
+ "bands": [
+  8,
+  32,
+  128,
+  512,
+  2048,
+  8192,
+  1000000
+ ],
+ "max_events_per_user": 6500,
+ "n_shards": 5,
+ "n_users": 476,
+ "tokenizer_hash": "6f3d569efe1afa722329851381010b26e0a2b522fe7b2afcb84e010e989dbc95",
+ "total_events": 1488155,
+ "total_tokens": 13627308
+}
+vocab: 2884 | kinds: {'categorical': 123, 'numeric': 9}
+  amount       numeric
+  category     categorical
+  txn_channel  categorical
+  device_type  categorical
+
+user CIN0009920017 | events 5422 | tokens 46725
+
+event 0: 11 tokens, first (key id, value id) pairs: [(122, 2706), (39, 833), (40, 873), (45, 910), (71, 1381)]
+  time_log 130.29 | hour 0 | day of week 2
+  decoded: [('source', 'transaction'), ('currency', 'USD'), ('current_balance', '[1541.44,1627.02)'), ('days_delinquent', '0'), ('instalments_missed_count', '0'), ('overdue_amount', '0.00')]
+
+event 1: 12 tokens, first (key id, value id) pairs: [(122, 2706), (22, 497), (39, 833), (40, 834), (45, 910)]
+  time_log 130.29 | hour 0 | day of week 2
+  decoded: [('source', 'transaction'), ('card_network', 'VISA'), ('currency', 'USD'), ('current_balance', '0'), ('days_delinquent', '0'), ('instalments_missed_count', '0')]
+
+event 2: 14 tokens, first (key id, value id) pairs: [(122, 2706), (22, 498), (35, 608), (39, 833), (40, 834)]
+  time_log 130.29 | hour 0 | day of week 2
+  decoded: [('source', 'transaction'), ('card_network', 'MASTERCARD'), ('credit_limit', '1800.00'), ('currency', 'USD'), ('current_balance', '0'), ('days_delinquent', '0')]

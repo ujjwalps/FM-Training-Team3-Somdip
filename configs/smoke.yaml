@@ -1,0 +1,9 @@
+# Smoke-test pretraining: tiny model, short run, CPU only.
+max_steps: 300
+token_budget: 8192
+warmup_steps: 30
+log_every: 10
+checkpoint_every_min: 1.0
+accelerator: cpu
+devices: 1
+seed: 0

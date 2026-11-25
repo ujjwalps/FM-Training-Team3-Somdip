@@ -1,0 +1,59 @@
+
+  engine        cpu  (polars)
+  reason        asked for cpu
+  ram           7.2 GB total, 3.1 GB free  (/proc/meminfo)
+  ram cap       2.7 GB  (85% of free)
+  cpu cores     14
+  source        ../data/subset500
+  mapping       mappings/fm_lnd_10k.yaml
+  out           ../data/smoke/raw
+  disk          944.5 GB free, source tables 0.0 GB on disk
+  customers     500  (0.1s)
+  partitions    8
+
+  pass 1: staging tables into customer partitions
+    customer_profile                      500 rows       0.1s  peak   0.2 GB  dropped 0
+    txn_event                         540,897 rows       1.3s  peak   1.1 GB  dropped 0
+    interaction_event                 872,195 rows       0.7s  peak   1.1 GB  dropped 0
+    session                            42,281 rows       0.1s  peak   1.1 GB  dropped 0
+    product_event                      17,426 rows       0.1s  peak   1.1 GB  dropped 0
+    product_snapshot                   13,999 rows       0.1s  peak   1.0 GB  dropped 0
+    customer_snapshot                   2,800 rows       0.1s  peak   1.0 GB  dropped 0
+    fraud_case                             97 rows       0.0s  peak   0.9 GB  dropped 0
+    fraud_case_snapshot                   177 rows       0.1s  peak   0.9 GB  dropped 0
+    collections_case                       32 rows       0.0s  peak   0.9 GB  dropped 0
+    collections_case_snapshot             256 rows       0.1s  peak   0.8 GB  dropped 0
+
+  pass 2: building events and profiles
+    customers 0-46 snapshots                5,228 rows     0.02s  [cpu]
+    customers 0-46                      1,188,307 rows     0.12s  [cpu]
+    customers 47-62 snapshots               1,717 rows     0.01s  [cpu]
+    customers 47-62                       409,123 rows     0.06s  [cpu]
+    customers 63-124 snapshots              6,400 rows     0.01s  [cpu]
+    customers 63-124                    1,554,411 rows     0.13s  [cpu]
+    customers 125-374 snapshots            25,992 rows     0.02s  [cpu]
+    customers 125-374                   5,971,801 rows     0.77s  [cpu]
+    customers 375-499 snapshots            13,608 rows     0.02s  [cpu]
+    customers 375-499                   3,015,511 rows     0.30s  [cpu]
+
+  table                             rows in       events  dropped
+  txn_event                         540,897      540,897  -
+  interaction_event                 872,195      872,195  -
+  session                            42,281       42,281  -
+  product_event                      17,426       17,426  -
+  product_snapshot                   13,999       12,128  unchanged since the previous snapshot 1,871
+  customer_snapshot                   2,800        2,666  unchanged since the previous snapshot 134
+  fraud_case                             97           97  -
+  fraud_case_snapshot                   177          177  -
+  collections_case                       32           32  -
+  collections_case_snapshot             256          256  -
+  customer_profile                      500            0  -
+
+  events written         1,488,155
+  profiles written             500
+  partitions                     8
+  customer ranges                5
+  steps on gpu / cpu         0 / 10
+  peak memory                 1.8 GB
+  elapsed                     14.0s
+

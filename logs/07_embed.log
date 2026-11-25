@@ -1,0 +1,10 @@
+embed: 160/444 batch (36%, 5.3 batch/s)
+embed: 235/444 batch (53%, 3.9 batch/s)
+embed: 303/444 batch (68%, 3.3 batch/s)
+embed: 352/444 batch (79%, 2.9 batch/s)
+embed: 437/444 batch (98%, 2.9 batch/s)
+embed: done — 444 batch in 153.9s
+{
+  "n_users": 476,
+  "dim": 64
+}
