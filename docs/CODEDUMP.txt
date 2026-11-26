@@ -1,3 +1,42 @@
+
+ FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  python -m intake.cli --device cpu doctor
+
+  engine        cpu  (polars)
+  reason        asked for cpu
+  ram           7.2 GB total, 3.6 GB free  (/proc/meminfo)
+  ram cap       3.2 GB  (85% of free)
+  cpu cores     14
+  disk          945.3 GB free at /home/somdipsen/projects/FM_LnD/Data_intake
+  python        3.12.16
+  polars        1.44.2
+  pyarrow       26.0.1
+  cudf-polars   not usable (No module named 'cudf_polars')
+
+  gpu self-test not run on gpu - asked for cpu
+  
+  
+  
+
+  FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  python -m intake.cli --device cpu discover ../10k_data --out /tmp/draft.yaml --client fm_lnd_10k
+
+  source        ../10k_data
+
+  table                              rows shape              entity           time
+  collections_case                    610 event_stream       customer_id      case_open_timestamp
+  collections_case_snapshot         4,394 child_of_event     -                snapshot_date
+  customer_profile                 10,000 entity_master      customer_id      -
+  customer_snapshot                57,762 periodic_snapshot  customer_id      snapshot_date
+  fraud_case                        2,171 event_stream       customer_id      alert_timestamp
+  fraud_case_snapshot               4,606 child_of_event     -                snapshot_date
+  interaction_event            17,413,914 event_stream       customer_id      event_time
+  merchant                         13,839 dimension          -                -
+  product_event                   360,976 event_stream       customer_id      event_date
+  product_snapshot                285,532 periodic_snapshot  customer_id      snapshot_date
+  session                         847,108 event_stream       customer_id      session_start
+  txn_event                    10,890,458 event_stream       customer_id      record_available_timestamp
+  
+
+
 python - << 'EOF'
 import polars as pl
 d = "../10k_data"
@@ -50,3 +89,421 @@ merchant                   dimension          entity=None  time=None  source=Non
 
 txn_event columns: 38 | reserved: ['customer_id', 'record_available_timestamp'] | dropped: 11
 becomes fields: 25 ['record_type', 'amount', 'currency', 'fx_rate', 'balance_before', 'decision', 'posting_status', 'decline_category', 'is_customer_caused', 'txn_channel', 'initiator_type', 'pos_entry_mode', 'transaction_type', 'category', 'merchant_country', 'customer_country_code', 'is_recurring', 'debit_credit_indicator', 'counterparty_type', 'payment_funding_product', 'cvv_result', 'pin_verified_flag', 'threeds_flag', 'threeds_outcome', 'is_fraud_flagged']
+
+
+IN THE LOCAL MACHINE
+FM_LnD somdipsen@SOMDIP-SEN ~/..../FM-Training-Team3-Somdip  main  pragmatiq info  
+{
+  "pragmatiq": "1.1.0",
+  "python": "3.12.16",
+  "torch": "2.15.0+cpu",
+  "device": "cpu",
+  "cuda": {
+    "available": false,
+    "devices": []
+  },
+  "flash_attn": {
+    "importable": false,
+    "version": null
+  },
+  "attention_backend": {
+    "cuda/bf16": "sdpa",
+    "cpu/fp32": "sdpa"
+  },
+  "inference_precision": "fp32",
+  "extras": {
+    "lightning": {
+      "importable": true,
+      "extra": "train"
+    },
+    "onnxruntime": {
+      "importable": false,
+      "extra": "serve"
+    },
+    "onnxscript": {
+      "importable": false,
+      "extra": "serve"
+    },
+    "torch_geometric": {
+      "importable": false,
+      "extra": "aml"
+    },
+    "transformers": {
+      "importable": false,
+      "extra": "text"
+    },
+    "lightgbm": {
+      "importable": false,
+      "extra": "gbdt"
+    },
+    "wandb": {
+      "importable": false,
+      "extra": "tracking"
+    },
+    "streamlit": {
+      "importable": false,
+      "extra": "demo"
+    },
+    "s3fs": {
+      "importable": false,
+      "extra": "s3"
+    },
+    "gcsfs": {
+      "importable": false,
+      "extra": "gcs"
+    },
+    "adlfs": {
+      "importable": false,
+      "extra": "azure"
+    },
+    "tritonclient": {
+      "importable": false,
+      "extra": "triton-client"
+    }
+  },
+  "env": {
+    "PRAGMATIQ_DEVICE": null,
+    "PRAGMATIQ_INFERENCE_PRECISION": null,
+    "PRAGMATIQ_DISABLE_FLASH": null,
+    "PRAGMATIQ_SERVE_CPU": null,
+    "PRAGMATIQ_SERVE_MAX_RECORDS": null,
+    "PRAGMATIQ_SERVE_TOKEN_BUDGET": null,
+    "PRAGMATIQ_OUT": null,
+    "PRAGMATIQ_RUN": null,
+    "PRAGMATIQ_DETERMINISTIC": null
+  }
+}
+
+The 500-customer slice:
+
+FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  python verification/make_subset.py ../data/10k_data ../data/subset500 500
+collections_case                     32
+collections_case_snapshot           256
+customer_profile                    500
+customer_snapshot                 2,800
+fraud_case                           97
+fraud_case_snapshot                 177
+interaction_event               872,195
+merchant                         13,839
+product_event                    17,426
+product_snapshot                 13,999
+session                          42,281
+txn_event                       540,897
+
+
+Intake on the slice, keeping its intermediate files:
+ FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  python -m intake.cli --device cpu check ../data/subset500 --mapping mappings/fm_lnd_10k.yaml --now 2028-10-13
+
+  engine        cpu  (polars)
+  reason        asked for cpu
+  ram           7.2 GB total, 2.6 GB free  (/proc/meminfo)
+  ram cap       2.3 GB  (85% of free)
+  cpu cores     14
+
+  mapping gate   OK: 0 error(s), 0 warning(s)
+
+  readiness score   96.2 / 100   GREEN
+  check                         got     of
+  entity_resolution            20.0     20  
+  time_validity                20.0     20  
+  referential_integrity        10.0     10  
+  uniqueness                   10.0     10  
+  type_conformance             10.0     10  
+  signal_density                6.5     10 <
+  temporal_sanity               9.7     10  
+  volume_adequacy              10.0     10  
+
+  what cost points
+    - txn_event: near-empty fields - decline_category 98%, is_customer_caused 98%, payment_funding_product 96%, threeds_outcome 96%
+    - interaction_event: near-empty fields - error_code 99%, amt_txn 98%
+    - session: near-empty fields - login_failure_reason 96%
+    - product_event: near-empty fields - old_limit 97%, new_limit 97%, dpd_reset_flag 100%, product_code 95%, stage_name 95%, application_channel 95% (+2 more)
+    - product_snapshot: near-empty fields - principal_amount 98%, sanctioned_amount 98%, instalment_amount 98%, instalment_frequency 98%, tenor_days 98%
+    - collections_case_snapshot: near-empty fields - arrangement_status 95%, writeoff_amount 98%, recovery_amount 100%, recovery_source 100%
+    - product_snapshot.last_due_date: latest is 2028-10-22 which is in the future (value)
+    - 1,490,160 event rows over 500 customers (2,980 each on average)
+
+
+
+FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  python -m intake.cli --device cpu run   ../data/subset500 --mapping mappings/fm_lnd_10k.yaml \
+   --out ../data/smoke/raw --now 2028-10-13 --keep-work
+
+engine        cpu  (polars)
+reason        asked for cpu
+ram           7.2 GB total, 2.5 GB free  (/proc/meminfo)
+ram cap       2.3 GB  (85% of free)
+cpu cores     14
+source        ../data/subset500
+mapping       mappings/fm_lnd_10k.yaml
+out           ../data/smoke/raw
+disk          944.5 GB free, source tables 0.0 GB on disk
+customers     500  (0.1s)
+partitions    9
+
+pass 1: staging tables into customer partitions
+customer_profile                      500 rows       0.1s  peak   0.2 GB  dropped 0
+txn_event                         540,897 rows       1.4s  peak   1.1 GB  dropped 0
+interaction_event                 872,195 rows       0.6s  peak   1.1 GB  dropped 0
+session                            42,281 rows       0.1s  peak   1.1 GB  dropped 0
+product_event                      17,426 rows       0.1s  peak   1.0 GB  dropped 0
+product_snapshot                   13,999 rows       0.1s  peak   1.0 GB  dropped 0
+customer_snapshot                   2,800 rows       0.1s  peak   1.0 GB  dropped 0
+fraud_case                             97 rows       0.0s  peak   0.9 GB  dropped 0
+fraud_case_snapshot                   177 rows       0.1s  peak   0.9 GB  dropped 0
+collections_case                       32 rows       0.1s  peak   0.9 GB  dropped 0
+collections_case_snapshot             256 rows       0.1s  peak   0.8 GB  dropped 0
+
+pass 2: building events and profiles
+customers 0-37 snapshots                4,087 rows     0.01s  [cpu]
+customers 0-37                        934,570 rows     0.09s  [cpu]
+customers 38-55 snapshots               2,118 rows     0.02s  [cpu]
+customers 38-55                       528,906 rows     0.06s  [cpu]
+customers 56-111 snapshots              5,755 rows     0.01s  [cpu]
+customers 56-111                    1,323,672 rows     0.17s  [cpu]
+customers 112-277 snapshots            17,212 rows     0.02s  [cpu]
+customers 112-277                   4,032,936 rows     0.91s  [cpu]
+customers 278-444 snapshots            17,540 rows     0.02s  [cpu]
+customers 278-444                   4,024,090 rows     0.42s  [cpu]
+customers 445-499 snapshots             6,233 rows     0.01s  [cpu]
+customers 445-499                   1,294,979 rows     0.09s  [cpu]
+
+table                             rows in       events  dropped
+txn_event                         540,897      540,897  -
+interaction_event                 872,195      872,195  -
+session                            42,281       42,281  -
+product_event                      17,426       17,426  -
+product_snapshot                   13,999       12,128  unchanged since the previous snapshot 1,871
+customer_snapshot                   2,800        2,666  unchanged since the previous snapshot 134
+fraud_case                             97           97  -
+fraud_case_snapshot                   177          177  -
+collections_case                       32           32  -
+collections_case_snapshot             256          256  -
+customer_profile                      500            0  -
+
+events written         1,488,155
+profiles written             500
+partitions                     9
+customer ranges                6
+steps on gpu / cpu         0 / 12
+peak memory                 1.7 GB
+elapsed                     12.8s
+
+Ans of the question: the only drops are unchanged since the previous snapshot: product_snapshot
+ 1,871 + customer_snapshot 134 = 2,005 = 1,490,160 − 1,488,155. Every other table went through row for row, 
+ which is what the five perfect scores in check said would happen.
+ 
+Why 9? stage.partitions_for estimates the total work, estimates how much one pass-2 step can hold in your 2.3 GB, 
+and aims for pigeonholes about a quarter of that size. Small pigeonholes give pass 2 room to adjust. My full 10k 
+run, with 6.4 GB, got 62.
+
+Partition:  P0       | P1      | P2  P3  P4 | P5  P6  P7 | P8
+customer_id:    0–37 38–55| 56–111 | 112–277    | 278–444    | 445–499
+              probe rest| one    | three      | three      | last
+			  
+python - << 'EOF' 2>&1 | tee -a ../logs/02b_work_inspect.log
+import glob, json
+import polars as pl
+w = "../data/smoke/raw/_work"
+c = pl.read_parquet(f"{w}/customers.parquet")
+print("customers:", c.height, "| first 3:", c["_id"].head(3).to_list())
+print(json.load(open(f"{w}/stage/txn_event/stage.json")))
+parts = sorted(glob.glob(f"{w}/stage/txn_event/part-*.arrows"))
+print(len(parts), "partition files, e.g.", parts[0].split("/")[-1])
+p = pl.read_ipc_stream(parts[0])
+print(p.columns[:6], "...", p.width, "columns")
+print(p.select("code", "ts", "uid", "f0", "f1", "f2").head(3))
+print("table number inside uid:", p["uid"][0] >> 44, "| source row:", p["uid"][0] & ((1 << 44) - 1))
+EOF
+customers: 500 | first 3: ['CIN0009920000', 'CIN0009920001', 'CIN0009920002']
+{'rows_read': 540897, 'staged': 540897, 'dropped': {}, 'batches': 3, 'seconds': 1.3400578498840332, 'peak_rss': 1230450688}
+8 partition files, e.g. part-00000.arrows
+['code', 'ts', 'uid', 'f0', 'f1', 'f2'] ... 28 columns
+shape: (3, 6)
+┌──────┬────────────────────────────┬────────────────┬───────────────┬───────┬─────┐
+│ code ┆ ts                         ┆ uid            ┆ f0            ┆ f1    ┆ f2  │
+│ ---  ┆ ---                        ┆ ---            ┆ ---           ┆ ---   ┆ --- │
+│ u32  ┆ datetime[μs]               ┆ i64            ┆ str           ┆ str   ┆ str │
+╞══════╪════════════════════════════╪════════════════╪═══════════════╪═══════╪═════╡
+│ 0    ┆ 2025-10-02 20:33:30.413495 ┆ 17592186044416 ┆ AUTHORIZATION ┆ 12.08 ┆ USD │
+│ 0    ┆ 2025-10-03 12:43:37.850591 ┆ 17592186044417 ┆ AUTHORIZATION ┆ 23.95 ┆ USD │
+│ 0    ┆ 2025-10-07 08:34:36.887089 ┆ 17592186044418 ┆ POSTING       ┆ 23.95 ┆ USD │
+└──────┴────────────────────────────┴────────────────┴───────────────┴───────┴─────┘
+table number inside uid: 1 | source row: 0
+
+FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  python - << 'EOF' 2>&1 | tee ../logs/02c_pigeonholes.log
+import glob
+import polars as pl
+for table in ("txn_event", "session"):
+    print(table)
+    for f in sorted(glob.glob(f"../data/smoke/raw/_work/stage/{table}/part-*.arrows")):
+        p = pl.read_ipc_stream(f)
+        print(f"   {f.split('/')[-1]}  {p.height:>8,} rows   codes {p['code'].min()}-{p['code'].max()}")
+EOF
+txn_event
+   part-00000.arrows    71,154 rows   codes 0-62
+   part-00001.arrows    69,348 rows   codes 63-124
+   part-00002.arrows    68,584 rows   codes 125-187
+   part-00003.arrows    63,980 rows   codes 188-249
+   part-00004.arrows    71,587 rows   codes 250-312
+   part-00005.arrows    63,281 rows   codes 313-374
+   part-00006.arrows    69,486 rows   codes 375-437
+   part-00007.arrows    63,477 rows   codes 438-499
+session
+   part-00000.arrows     5,571 rows   codes 0-62
+   part-00001.arrows     5,489 rows   codes 63-124
+   part-00002.arrows     5,008 rows   codes 125-187
+   part-00003.arrows     4,938 rows   codes 188-249
+   part-00004.arrows     5,558 rows   codes 250-312
+   part-00005.arrows     5,080 rows   codes 313-374
+   part-00006.arrows     5,697 rows   codes 375-437
+   part-00007.arrows     4,940 rows   codes 438-499
+   
+   
+Now let pragmatiq judge them, since it's the one that has to read them:
+
+	FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  pragmatiq validate ../data/smoke/raw 2>&1 | tee ../logs/03_validate.log
+	OK: 0 error(s), 0 warning(s) 
+	
+Train pragmatiq Tokeniser on the events.parquet and profiles.parquet files:
+
+ FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  pragmatiq tokenize ../data/smoke/raw --out ../data/smoke/tok --n-workers 4 2>&1 | tee ../logs/04_tokenize.log
+tokenizer fitted: 132 keys, vocab=2884 (0 bpe) [in GPU->10k data key=134, vocab=3556, 0 bpe]
+{
+  "tokenizer_hash": "6f3d569efe1afa722329851381010b26e0a2b522fe7b2afcb84e010e989dbc95",
+  "bands": [
+    8,
+    32,
+    128,
+    512,
+    2048,
+    8192,
+    1000000
+  ],
+  "max_events_per_user": 6500,
+  "n_users": 476,
+  "n_shards": 5,
+  "total_tokens": 13627308,
+  "total_events": 1488155,
+  "vocab_size": 2884
+}
+GPU-done 
+Fitting reads two columns from events (source and fields) and two from profiles (attributes and lifelong). Transfers and labels never touch the tokenizer.
+
+FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  python - << 'EOF' 2>&1 | tee ../logs/04b_tokens_inspect.log
+import json
+from collections import Counter
+from pragmatiq.data.tokenizer import PragmaTokenizer
+from pragmatiq.data.dataset import ShardDataset
+d = "../data/smoke/tok"
+print(json.dumps(json.load(open(f"{d}/shard_manifest.json")), indent=1))
+tok = PragmaTokenizer.load(f"{d}/tokenizer")
+print("vocab:", tok.vocab_size, "| kinds:", dict(Counter(tok.field_kind.values())))
+for k in ("amount", "category", "txn_channel", "device_type"):
+    print(f"  {k:12s} {tok.field_kind[k]}")
+ds = ShardDataset(d)
+uid = "CIN0009920017" if "CIN0009920017" in ds.user_ids else ds.user_ids[0]
+rec = ds.get(uid)
+print("\nuser", uid, "| events", rec.n_events, "| tokens", rec.n_tokens)
+for i in range(3):
+    s, e = int(rec.event_offsets[i]), int(rec.event_offsets[i + 1])
+    pairs = list(zip(rec.key_ids[s:e].tolist(), rec.value_ids[s:e].tolist()))
+    print(f"\nevent {i}: {e - s} tokens, first (key id, value id) pairs: {pairs[:5]}")
+    print(f"  time_log {float(rec.time_log[i]):.2f} | hour {rec.hour[i]} | day of week {rec.dow[i]}")
+    print("  decoded:", tok.decode_event(rec, i)[:6])
+EOF
+{
+ "bands": [
+  8,
+  32,
+  128,
+  512,
+  2048,
+  8192,
+  1000000
+ ],
+ "max_events_per_user": 6500,
+ "n_shards": 5,
+ "n_users": 476,
+ "tokenizer_hash": "6f3d569efe1afa722329851381010b26e0a2b522fe7b2afcb84e010e989dbc95",
+ "total_events": 1488155,
+ "total_tokens": 13627308
+}
+vocab: 2884 | kinds: {'categorical': 123, 'numeric': 9}
+  amount       numeric
+  category     categorical
+  txn_channel  categorical
+  device_type  categorical
+
+user CIN0009920017 | events 5422 | tokens 46725
+
+event 0: 11 tokens, first (key id, value id) pairs: [(122, 2706), (39, 833), (40, 873), (45, 910), (71, 1381)]
+  time_log 130.29 | hour 0 | day of week 2
+  decoded: [('source', 'transaction'), ('currency', 'USD'), ('current_balance', '[1541.44,1627.02)'), ('days_delinquent', '0'), ('instalments_missed_count', '0'), ('overdue_amount', '0.00')]
+
+event 1: 12 tokens, first (key id, value id) pairs: [(122, 2706), (22, 497), (39, 833), (40, 834), (45, 910)]
+  time_log 130.29 | hour 0 | day of week 2
+  decoded: [('source', 'transaction'), ('card_network', 'VISA'), ('currency', 'USD'), ('current_balance', '0'), ('days_delinquent', '0'), ('instalments_missed_count', '0')]
+
+event 2: 14 tokens, first (key id, value id) pairs: [(122, 2706), (22, 498), (35, 608), (39, 833), (40, 834)]
+  time_log 130.29 | hour 0 | day of week 2
+  decoded: [('source', 'transaction'), ('card_network', 'MASTERCARD'), ('credit_limit', '1800.00'), ('currency', 'USD'), ('current_balance', '0'), ('days_delinquent', '0')]
+  
+  
+PRETRAINING:
+Create configs/smoke.yaml at the repo root:
+	# Smoke-test pretraining: tiny model, short run, CPU only.
+	max_steps: 300
+	token_budget: 8192
+	warmup_steps: 30
+	log_every: 10
+	checkpoint_every_min: 1.0
+	accelerator: cpu
+	devices: 1
+	seed: 0
+
+FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  pragmatiq pretrain ../data/smoke/tok --name smoke --model-size nano \
+    --config ../configs/smoke.yaml --runs-root ../runs --show-config 2>&1 | tee ../logs/05a_plan.log
+{
+  "model_size": "nano",
+  "vocab_size": 2884,
+  "dim": 64,
+  "n_heads": 2,
+  "depth_profile": 1,
+  "depth_event": 2,
+  "depth_history": 1,
+  "dropout": 0.1,
+  "rope_base": 10000.0,
+  "max_position": 64,
+  "text_encoder": null,
+  "text_encoder_dim": 64,
+  "max_steps": 300,
+  "token_budget": 8192,
+  "grad_accum_steps": 1,
+  "lr_muon": 0.003,
+  "lr_adamw": 0.0003,
+  "weight_decay": 0.01,
+  "warmup_steps": 30,
+  "grad_clip": 1.0,
+  "checkpoint_every_min": 1.0,
+  "log_every": 10,
+  "seed": 0,
+  "deterministic": false,
+  "nan_skip": true,
+  "max_consecutive_skips": 50,
+  "verbose": true,
+  "wandb": false,
+  "wandb_project": "pragmatiq",
+  "masker": "pragma",
+  "p_token": 0.15,
+  "p_event": 0.1,
+  "p_key": 0.1,
+  "p_unk": 0.1,
+  "text_loss_weight": 1.0,
+  "devices": 1,
+  "num_nodes": 1,
+  "accelerator": "cpu",
+  "prefetch_batches": 2,
+  "device": "cpu",
+  "tokenizer_hash": "6f3d569efe1afa722329851381010b26e0a2b522fe7b2afcb84e010e989dbc95",
+  "resuming": false
+}
