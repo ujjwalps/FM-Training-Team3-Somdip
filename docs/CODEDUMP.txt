@@ -507,3 +507,30 @@ FM_LnD somdipsen@SOMDIP-SEN ~/..../Data_intake  main  pragmatiq pretrai
   "tokenizer_hash": "6f3d569efe1afa722329851381010b26e0a2b522fe7b2afcb84e010e989dbc95",
   "resuming": false
 }
+
+ON GPU-
+...
+step 950/1013 loss 1.7162 mlm_acc 0.794 309,752 tok/s eta 1.1m
+step 960/1013 loss 1.7477 mlm_acc 0.787 309,902 tok/s
+step 970/1013 loss 1.8231 mlm_acc 0.752 310,011 tok/s eta 0.8m
+step 980/1013 loss 1.7942 mlm_acc 0.768 310,130 tok/s eta 0.6m
+step 990/1013 loss 1.7385 mlm_acc 0.785 310,257 tok/s eta 0.4m
+step 1000/1013 loss 1.7253 mlm_acc 0.785 310,353 tok/s eta 0.2m
+step 1010/1013 loss 1.7091 mlm_acc 0.786 310,464 tok/s eta 0.1m
+
+"run": "fm_10k",
+"run_dir": " .. /runs/fm_10k",
+"steps": 1013,
+"last_metrics": {
+"step": 1010,
+"loss": 1.709085312756625,
+"grad_norm": 0.17048066960220307,
+"1r_factor": 0.10003839245877123,
+"mlm_acc": 0.7856680435119585,
+"loss_token": 1.6696823779782821,
+"loss_key": 1.580701237872888
+"loss_event": 1.874633705964942,
+"tokens_per_sec": 310464.0845093676,
+"tokens_per_sec_window": 320541.06205429405,
+"gpu_mem_gb": 5.288739328
+}
