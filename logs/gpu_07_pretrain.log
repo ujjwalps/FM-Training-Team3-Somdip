@@ -1,0 +1,123 @@
+auto-config: effective batch ≈ 270,336 tokens (24,576 budget × 11 accum × 1 ranks); 1,013 steps ≈ 1.0 epoch(s) over 273,934,802 tokens
+INFO: Using bfloat16 Automatic Mixed Precision (AMP)
+Using bfloat16 Automatic Mixed Precision (AMP)
+step 1/1013  loss 8.2204  mlm_acc 0.000  140,172 tok/s  eta 30.8m
+step 10/1013  loss 8.1493  mlm_acc 0.000  246,417 tok/s  eta 15.9m
+step 20/1013  loss 7.9436  mlm_acc 0.015  252,097 tok/s  eta 13.8m
+step 30/1013  loss 7.5990  mlm_acc 0.040  253,963 tok/s  eta 13.0m
+step 40/1013  loss 6.9418  mlm_acc 0.082  256,274 tok/s  eta 12.6m
+step 50/1013  loss 6.1552  mlm_acc 0.106  257,185 tok/s  eta 12.3m
+step 60/1013  loss 5.4320  mlm_acc 0.103  258,198 tok/s  eta 12.1m
+step 70/1013  loss 5.0469  mlm_acc 0.105  258,664 tok/s  eta 11.8m
+step 80/1013  loss 4.8520  mlm_acc 0.161  259,360 tok/s  eta 11.7m
+step 90/1013  loss 4.6504  mlm_acc 0.199  259,712 tok/s  eta 11.5m
+step 100/1013  loss 4.4620  mlm_acc 0.259  259,774 tok/s  eta 11.4m
+step 110/1013  loss 4.1856  mlm_acc 0.385  260,046 tok/s  eta 11.2m
+step 120/1013  loss 3.9472  mlm_acc 0.476  259,868 tok/s  eta 11.1m
+step 130/1013  loss 3.6116  mlm_acc 0.518  255,100 tok/s  eta 11.9m
+step 140/1013  loss 3.2528  mlm_acc 0.594  262,034 tok/s  eta 12.2m
+step 150/1013  loss 3.0892  mlm_acc 0.580  267,418 tok/s  eta 12.4m
+step 160/1013  loss 2.7672  mlm_acc 0.614  271,774 tok/s  eta 12.5m
+step 170/1013  loss 2.6098  mlm_acc 0.622  275,653 tok/s  eta 12.6m
+step 180/1013  loss 2.4771  mlm_acc 0.654  278,901 tok/s  eta 12.7m
+step 190/1013  loss 2.5039  mlm_acc 0.604  281,798 tok/s  eta 12.7m
+step 200/1013  loss 2.3295  mlm_acc 0.663  284,261 tok/s  eta 12.7m
+step 210/1013  loss 2.2177  mlm_acc 0.677  286,380 tok/s  eta 12.7m
+step 220/1013  loss 2.1589  mlm_acc 0.670  288,266 tok/s  eta 12.7m
+step 230/1013  loss 2.1025  mlm_acc 0.684  290,127 tok/s  eta 12.7m
+step 240/1013  loss 2.0614  mlm_acc 0.687  291,717 tok/s  eta 12.6m
+step 250/1013  loss 2.0817  mlm_acc 0.691  293,188 tok/s  eta 12.6m
+step 260/1013  loss 1.9775  mlm_acc 0.712  294,417 tok/s  eta 12.5m
+step 270/1013  loss 2.0579  mlm_acc 0.697  295,576 tok/s  eta 12.4m
+step 280/1013  loss 1.9016  mlm_acc 0.737  296,737 tok/s  eta 12.3m
+step 290/1013  loss 1.9671  mlm_acc 0.708  297,924 tok/s  eta 12.2m
+step 300/1013  loss 2.0176  mlm_acc 0.695  298,893 tok/s  eta 12.1m
+step 310/1013  loss 1.9044  mlm_acc 0.728  299,744 tok/s  eta 12.0m
+step 320/1013  loss 1.9472  mlm_acc 0.714  300,696 tok/s  eta 11.9m
+step 330/1013  loss 1.9086  mlm_acc 0.736  301,491 tok/s  eta 11.8m
+step 340/1013  loss 1.8182  mlm_acc 0.758  302,302 tok/s  eta 11.7m
+step 350/1013  loss 1.8394  mlm_acc 0.761  303,018 tok/s  eta 11.6m
+step 360/1013  loss 1.8405  mlm_acc 0.754  303,599 tok/s  eta 11.4m
+step 370/1013  loss 1.8369  mlm_acc 0.765  304,042 tok/s  eta 11.3m
+step 380/1013  loss 1.8011  mlm_acc 0.779  304,538 tok/s  eta 11.2m
+step 390/1013  loss 1.8390  mlm_acc 0.755  305,009 tok/s  eta 11.0m
+step 400/1013  loss 1.8506  mlm_acc 0.762  305,487 tok/s  eta 10.9m
+step 410/1013  loss 1.7914  mlm_acc 0.765  305,923 tok/s  eta 10.7m
+step 420/1013  loss 1.8571  mlm_acc 0.749  306,318 tok/s  eta 10.6m
+step 430/1013  loss 1.7951  mlm_acc 0.776  306,778 tok/s  eta 10.4m
+step 440/1013  loss 1.7939  mlm_acc 0.764  307,187 tok/s  eta 10.3m
+step 450/1013  loss 1.8185  mlm_acc 0.745  307,503 tok/s  eta 10.1m
+step 460/1013  loss 1.7685  mlm_acc 0.778  307,864 tok/s  eta 10.0m
+step 470/1013  loss 1.7388  mlm_acc 0.790  308,237 tok/s  eta 9.8m
+step 480/1013  loss 1.8016  mlm_acc 0.761  308,560 tok/s  eta 9.7m
+step 490/1013  loss 1.7466  mlm_acc 0.782  308,887 tok/s  eta 9.5m
+step 500/1013  loss 1.7767  mlm_acc 0.772  309,162 tok/s  eta 9.3m
+step 510/1013  loss 1.7270  mlm_acc 0.785  309,367 tok/s  eta 9.2m
+step 520/1013  loss 1.8036  mlm_acc 0.763  309,601 tok/s  eta 9.0m
+step 530/1013  loss 1.8035  mlm_acc 0.769  309,824 tok/s  eta 8.8m
+step 540/1013  loss 1.7092  mlm_acc 0.797  310,050 tok/s  eta 8.7m
+step 550/1013  loss 1.7964  mlm_acc 0.778  310,207 tok/s  eta 8.5m
+step 560/1013  loss 1.7666  mlm_acc 0.779  310,411 tok/s  eta 8.3m
+step 570/1013  loss 1.7811  mlm_acc 0.773  310,643 tok/s  eta 8.1m
+step 580/1013  loss 1.7996  mlm_acc 0.760  310,886 tok/s  eta 8.0m
+step 590/1013  loss 1.8543  mlm_acc 0.754  311,025 tok/s  eta 7.8m
+step 600/1013  loss 1.6933  mlm_acc 0.806  311,187 tok/s  eta 7.6m
+step 610/1013  loss 1.7637  mlm_acc 0.774  311,343 tok/s  eta 7.4m
+step 620/1013  loss 1.7644  mlm_acc 0.778  311,532 tok/s  eta 7.3m
+step 630/1013  loss 1.8103  mlm_acc 0.763  311,713 tok/s  eta 7.1m
+step 640/1013  loss 1.8103  mlm_acc 0.762  311,834 tok/s  eta 6.9m
+step 650/1013  loss 1.7147  mlm_acc 0.793  311,936 tok/s  eta 6.7m
+step 660/1013  loss 1.7738  mlm_acc 0.769  312,096 tok/s  eta 6.5m
+step 670/1013  loss 1.6875  mlm_acc 0.801  312,261 tok/s  eta 6.4m
+step 680/1013  loss 1.7214  mlm_acc 0.796  312,435 tok/s  eta 6.2m
+step 690/1013  loss 1.7852  mlm_acc 0.766  312,564 tok/s  eta 6.0m
+step 700/1013  loss 1.7220  mlm_acc 0.795  312,680 tok/s  eta 5.8m
+step 710/1013  loss 1.7180  mlm_acc 0.794  312,845 tok/s  eta 5.6m
+step 720/1013  loss 1.7847  mlm_acc 0.764  312,957 tok/s  eta 5.5m
+step 730/1013  loss 1.7828  mlm_acc 0.777  313,043 tok/s  eta 5.3m
+step 740/1013  loss 1.7322  mlm_acc 0.783  313,159 tok/s  eta 5.1m
+step 750/1013  loss 1.6945  mlm_acc 0.798  313,276 tok/s  eta 4.9m
+step 760/1013  loss 1.7695  mlm_acc 0.767  313,361 tok/s  eta 4.7m
+step 770/1013  loss 1.7609  mlm_acc 0.772  313,453 tok/s  eta 4.6m
+step 780/1013  loss 1.7500  mlm_acc 0.802  313,437 tok/s  eta 4.4m
+step 790/1013  loss 1.7686  mlm_acc 0.786  313,097 tok/s  eta 4.2m
+step 800/1013  loss 1.7407  mlm_acc 0.785  312,660 tok/s  eta 4.0m
+step 810/1013  loss 1.7229  mlm_acc 0.794  312,272 tok/s  eta 3.8m
+step 820/1013  loss 1.7663  mlm_acc 0.775  311,842 tok/s  eta 3.6m
+step 830/1013  loss 1.7036  mlm_acc 0.799  311,466 tok/s  eta 3.4m
+step 840/1013  loss 1.7955  mlm_acc 0.763  311,096 tok/s  eta 3.2m
+step 850/1013  loss 1.7019  mlm_acc 0.796  310,730 tok/s  eta 3.0m
+step 860/1013  loss 1.7215  mlm_acc 0.795  310,368 tok/s  eta 2.8m
+step 870/1013  loss 1.7150  mlm_acc 0.809  309,990 tok/s  eta 2.6m
+step 880/1013  loss 1.7216  mlm_acc 0.795  309,632 tok/s  eta 2.4m
+step 890/1013  loss 1.7908  mlm_acc 0.772  309,256 tok/s  eta 2.2m
+step 900/1013  loss 1.6904  mlm_acc 0.798  308,993 tok/s  eta 2.0m
+step 910/1013  loss 1.7872  mlm_acc 0.767  309,165 tok/s  eta 1.8m
+step 920/1013  loss 1.7024  mlm_acc 0.791  309,314 tok/s  eta 1.7m
+step 930/1013  loss 1.7275  mlm_acc 0.786  309,478 tok/s  eta 1.5m
+step 940/1013  loss 1.8050  mlm_acc 0.761  309,590 tok/s  eta 1.3m
+step 950/1013  loss 1.7162  mlm_acc 0.794  309,752 tok/s  eta 1.1m
+step 960/1013  loss 1.7477  mlm_acc 0.787  309,902 tok/s  eta 1.0m
+step 970/1013  loss 1.8231  mlm_acc 0.752  310,011 tok/s  eta 0.8m
+step 980/1013  loss 1.7942  mlm_acc 0.768  310,130 tok/s  eta 0.6m
+step 990/1013  loss 1.7385  mlm_acc 0.785  310,257 tok/s  eta 0.4m
+step 1000/1013  loss 1.7253  mlm_acc 0.785  310,353 tok/s  eta 0.2m
+step 1010/1013  loss 1.7091  mlm_acc 0.786  310,464 tok/s  eta 0.1m
+{
+  "run": "fm_10k",
+  "run_dir": "../runs/fm_10k",
+  "steps": 1013,
+  "last_metrics": {
+    "step": 1010,
+    "loss": 1.709085312756625,
+    "grad_norm": 0.17048066960220307,
+    "lr_factor": 0.10003839245877123,
+    "mlm_acc": 0.7856680435119585,
+    "loss_token": 1.6696823779782821,
+    "loss_key": 1.580701237872888,
+    "loss_event": 1.874633705964942,
+    "tokens_per_sec": 310464.0845093676,
+    "tokens_per_sec_window": 320541.06205429405,
+    "gpu_mem_gb": 5.288739328
+  }
+}

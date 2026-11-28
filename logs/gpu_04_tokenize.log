@@ -1,0 +1,27 @@
+tokenizer fitted: 134 keys, vocab=3556 (0 bpe)
+tokenize: 1 user (0.0 user/s)
+tokenize: 1358 user (14.3 user/s)
+tokenize: 2710 user (19.1 user/s)
+tokenize: 4031 user (21.4 user/s)
+tokenize: 5356 user (22.7 user/s)
+tokenize: 6708 user (23.5 user/s)
+tokenize: 8090 user (24.4 user/s)
+tokenize: done — 9585 user in 346.0s
+{
+  "tokenizer_hash": "9d46e48fc085bbea3daae79a2e7aac135ee109731a02c6e46c35044f2829ccc5",
+  "bands": [
+    8,
+    32,
+    128,
+    512,
+    2048,
+    8192,
+    1000000
+  ],
+  "max_events_per_user": 6500,
+  "n_users": 9585,
+  "n_shards": 7,
+  "total_tokens": 273776565,
+  "total_events": 29828446,
+  "vocab_size": 3556
+}

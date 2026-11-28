@@ -1,0 +1,13 @@
+embed: 1458/8921 batch (16%, 48.6 batch/s)
+embed: 2448/8921 batch (27%, 40.8 batch/s)
+embed: 3412/8921 batch (38%, 37.9 batch/s)
+embed: 4382/8921 batch (49%, 36.5 batch/s)
+embed: 5343/8921 batch (60%, 35.6 batch/s)
+embed: 6266/8921 batch (70%, 34.8 batch/s)
+embed: 7229/8921 batch (81%, 34.4 batch/s)
+embed: 8194/8921 batch (92%, 34.1 batch/s)
+embed: done — 8921 batch in 262.7s
+{
+  "n_users": 9585,
+  "dim": 192
+}

@@ -1,0 +1,31 @@
+INFO: Using bfloat16 Automatic Mixed Precision (AMP)
+Using bfloat16 Automatic Mixed Precision (AMP)
+step 1/50  loss 8.2342  mlm_acc 0.000  9,629 tok/s  eta 1.3m
+step 5/50  loss 8.1588  mlm_acc 0.000  37,728 tok/s  eta 0.3m
+step 10/50  loss 7.9263  mlm_acc 0.026  59,616 tok/s  eta 0.2m
+step 15/50  loss 7.5329  mlm_acc 0.045  74,720 tok/s  eta 0.1m
+step 20/50  loss 7.1806  mlm_acc 0.037  86,417 tok/s  eta 0.1m
+step 25/50  loss 6.7983  mlm_acc 0.046  94,204 tok/s  eta 0.1m
+step 30/50  loss 6.4522  mlm_acc 0.036  99,817 tok/s  eta 0.0m
+step 35/50  loss 6.2465  mlm_acc 0.042  105,040 tok/s  eta 0.0m
+step 40/50  loss 6.0956  mlm_acc 0.097  109,117 tok/s  eta 0.0m
+step 45/50  loss 5.9782  mlm_acc 0.035  112,564 tok/s  eta 0.0m
+step 50/50  loss 6.0476  mlm_acc 0.052  115,698 tok/s  eta 0.0m
+{
+  "run": "gpu_smoke",
+  "run_dir": "../runs/gpu_smoke",
+  "steps": 50,
+  "last_metrics": {
+    "step": 50,
+    "loss": 6.047623157501221,
+    "grad_norm": 3.1294454109215573,
+    "lr_factor": 0.10138719982009242,
+    "mlm_acc": 0.05191256830601093,
+    "loss_token": 6.03681442164506,
+    "loss_key": 6.038011314061352,
+    "loss_event": 6.070652088171446,
+    "tokens_per_sec": 115698.00733137154,
+    "tokens_per_sec_window": 153869.133569349,
+    "gpu_mem_gb": 1.336793088
+  }
+}

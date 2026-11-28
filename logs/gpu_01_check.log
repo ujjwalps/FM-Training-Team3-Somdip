@@ -1,0 +1,30 @@
+
+  engine        cpu  (polars)
+  reason        asked for cpu
+  ram           15.4 GB total, 13.6 GB free  (/proc/meminfo)
+  ram cap       11.6 GB  (85% of free)
+  cpu cores     4
+
+  mapping gate   OK: 0 error(s), 0 warning(s)
+
+  readiness score   96.2 / 100   GREEN
+  check                         got     of
+  entity_resolution            20.0     20  
+  time_validity                20.0     20  
+  referential_integrity        10.0     10  
+  uniqueness                   10.0     10  
+  type_conformance             10.0     10  
+  signal_density                6.5     10 <
+  temporal_sanity               9.7     10  
+  volume_adequacy              10.0     10  
+
+  what cost points
+    - txn_event: near-empty fields - decline_category 98%, is_customer_caused 98%, payment_funding_product 96%, threeds_outcome 96%
+    - interaction_event: near-empty fields - error_code 99%, amt_txn 98%
+    - session: near-empty fields - login_failure_reason 96%
+    - product_event: near-empty fields - old_limit 97%, new_limit 97%, dpd_reset_flag 100%, final_outcome 98%, approved_amount 100%
+    - product_snapshot: near-empty fields - principal_amount 98%, sanctioned_amount 98%, instalment_amount 98%, instalment_frequency 98%, tenor_days 98%
+    - collections_case_snapshot: near-empty fields - writeoff_amount 98%, recovery_amount 100%, recovery_source 100%
+    - product_snapshot.last_due_date: latest is 2028-10-23 which is in the future (value)
+    - 29,867,531 event rows over 10,000 customers (2,987 each on average)
+

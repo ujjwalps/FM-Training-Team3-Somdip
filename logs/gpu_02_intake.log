@@ -1,0 +1,89 @@
+
+  engine        cpu  (polars)
+  reason        asked for cpu
+  ram           15.4 GB total, 13.6 GB free  (/proc/meminfo)
+  ram cap       11.6 GB  (85% of free)
+  cpu cores     4
+  source        ../data/batch3_10k/10k_data
+  mapping       mappings/fm_lnd_10k.yaml
+  out           ../data/intake_out_10k
+  disk          28.9 GB free, source tables 0.6 GB on disk
+  customers     10,000  (1.5s)
+  partitions    34
+
+  pass 1: staging tables into customer partitions
+    customer_profile                   10,000 rows       0.1s  peak   0.2 GB  dropped 0
+    txn_event                      10,890,458 rows      11.7s  peak   5.0 GB  dropped 0
+    interaction_event              17,413,914 rows       8.4s  peak   4.5 GB  dropped 0
+    session                           847,108 rows       0.5s  peak   3.0 GB  dropped 0
+    product_event                     360,976 rows       0.3s  peak   2.8 GB  dropped 0
+    product_snapshot                  285,532 rows       0.3s  peak   1.8 GB  dropped 0
+    customer_snapshot                  57,762 rows       0.1s  peak   1.2 GB  dropped 0
+    fraud_case                          2,171 rows       0.0s  peak   1.2 GB  dropped 0
+    fraud_case_snapshot                 4,606 rows       0.0s  peak   1.0 GB  dropped 0
+    collections_case                      610 rows       0.0s  peak   1.0 GB  dropped 0
+    collections_case_snapshot           4,394 rows       0.1s  peak   1.0 GB  dropped 0
+
+  pass 2: building events and profiles
+    customers 0-285 snapshots              30,019 rows     0.02s  [cpu]
+    customers 0-285                     7,005,645 rows     0.78s  [cpu]
+    customers 286-294 snapshots             1,102 rows     0.00s  [cpu]
+    customers 286-294                     296,556 rows     0.04s  [cpu]
+    customers 295-345 snapshots             5,199 rows     0.01s  [cpu]
+    customers 295-345                   1,168,886 rows     0.11s  [cpu]
+    customers 346-541 snapshots            21,071 rows     0.01s  [cpu]
+    customers 346-541                   4,643,592 rows     0.53s  [cpu]
+    customers 542-588 snapshots             5,229 rows     0.01s  [cpu]
+    customers 542-588                   1,170,363 rows     0.11s  [cpu]
+    customers 589-774 snapshots            19,886 rows     0.01s  [cpu]
+    customers 589-774                   4,656,569 rows     0.53s  [cpu]
+    customers 775-882 snapshots            11,908 rows     0.01s  [cpu]
+    customers 775-882                   2,781,557 rows     0.29s  [cpu]
+    customers 883-1,176 snapshots          31,291 rows     0.02s  [cpu]
+    customers 883-1,176                 7,045,200 rows     0.81s  [cpu]
+    customers 1,177-1,470 snapshots        30,481 rows     0.02s  [cpu]
+    customers 1,177-1,470               6,587,172 rows     0.67s  [cpu]
+    customers 1,471-1,764 snapshots        30,812 rows     0.02s  [cpu]
+    customers 1,471-1,764               7,165,469 rows     0.80s  [cpu]
+    customers 1,765-2,352 snapshots        63,101 rows     0.04s  [cpu]
+    customers 1,765-2,352              14,412,431 rows     1.65s  [cpu]
+    customers 2,353-2,941 snapshots        62,099 rows     0.04s  [cpu]
+    customers 2,353-2,941              13,888,393 rows     1.60s  [cpu]
+    customers 2,942-3,529 snapshots        62,917 rows     0.04s  [cpu]
+    customers 2,942-3,529              14,591,922 rows     1.66s  [cpu]
+    customers 3,530-4,117 snapshots        63,675 rows     0.04s  [cpu]
+    customers 3,530-4,117              14,608,142 rows     1.67s  [cpu]
+    customers 4,118-4,999 snapshots        99,174 rows     0.07s  [cpu]
+    customers 4,118-4,999              22,013,480 rows     2.50s  [cpu]
+    customers 5,000-5,882 snapshots        94,961 rows     0.06s  [cpu]
+    customers 5,000-5,882              22,304,215 rows     2.54s  [cpu]
+    customers 5,883-6,764 snapshots        95,511 rows     0.06s  [cpu]
+    customers 5,883-6,764              21,305,392 rows     2.35s  [cpu]
+    customers 6,765-7,941 snapshots       127,563 rows     0.08s  [cpu]
+    customers 6,765-7,941              28,133,553 rows     3.22s  [cpu]
+    customers 7,942-9,117 snapshots       125,817 rows     0.08s  [cpu]
+    customers 7,942-9,117              28,029,330 rows     3.19s  [cpu]
+    customers 9,118-9,999 snapshots        98,260 rows     0.07s  [cpu]
+    customers 9,118-9,999              22,140,252 rows     2.53s  [cpu]
+
+  table                             rows in       events  dropped
+  txn_event                      10,890,458   10,890,458  -
+  interaction_event              17,413,914   17,413,914  -
+  session                           847,108      847,108  -
+  product_event                     360,976      360,976  -
+  product_snapshot                  285,532      249,205  unchanged since the previous snapshot 36,327
+  customer_snapshot                  57,762       55,004  unchanged since the previous snapshot 2,758
+  fraud_case                          2,171        2,171  -
+  fraud_case_snapshot                 4,606        4,606  -
+  collections_case                      610          610  -
+  collections_case_snapshot           4,394        4,394  -
+  customer_profile                   10,000            0  -
+
+  events written        29,828,446
+  profiles written          10,000
+  partitions                    34
+  customer ranges               20
+  steps on gpu / cpu         0 / 40
+  peak memory                 5.0 GB
+  elapsed                    166.7s
+
