@@ -1,0 +1,160 @@
+{
+ "chosen_model": "A: MLP head (5-seed avg)",
+ "selection": "max val ROC-AUC (customer-disjoint val, 2026 cuts)",
+ "val": [
+  {
+   "model": "baseline: GBDT on hand features",
+   "ROC-AUC": 0.796,
+   "ROC 95%": "0.689-0.913",
+   "PR-AUC": 0.142,
+   "PR 95%": "0.048-0.292",
+   "recall@5%": 0.5,
+   "caught top5%": "13/26"
+  },
+  {
+   "model": "A: LR head (C=0.001)",
+   "ROC-AUC": 0.841,
+   "ROC 95%": "0.729-0.921",
+   "PR-AUC": 0.024,
+   "PR 95%": "0.008-0.052",
+   "recall@5%": 0.269,
+   "caught top5%": "7/26"
+  },
+  {
+   "model": "A: GBDT head",
+   "ROC-AUC": 0.809,
+   "ROC 95%": "0.698-0.898",
+   "PR-AUC": 0.02,
+   "PR 95%": "0.007-0.053",
+   "recall@5%": 0.231,
+   "caught top5%": "6/26"
+  },
+  {
+   "model": "A: MLP head (5-seed avg)",
+   "ROC-AUC": 0.847,
+   "ROC 95%": "0.739-0.924",
+   "PR-AUC": 0.023,
+   "PR 95%": "0.009-0.049",
+   "recall@5%": 0.269,
+   "caught top5%": "7/26"
+  },
+  {
+   "model": "A: GBDT on embedding + hand features",
+   "ROC-AUC": 0.827,
+   "ROC 95%": "0.718-0.925",
+   "PR-AUC": 0.102,
+   "PR 95%": "0.029-0.258",
+   "recall@5%": 0.462,
+   "caught top5%": "12/26"
+  },
+  {
+   "model": "B: LoRA + linear head",
+   "ROC-AUC": 0.552,
+   "ROC 95%": "0.421-0.682",
+   "PR-AUC": 0.006,
+   "PR 95%": "0.003-0.010",
+   "recall@5%": 0.0,
+   "caught top5%": "0/26"
+  }
+ ],
+ "test": [
+  {
+   "model": "baseline: GBDT on hand features",
+   "ROC-AUC": 0.795,
+   "ROC 95%": "0.715-0.862",
+   "PR-AUC": 0.206,
+   "PR 95%": "0.089-0.335",
+   "recall@5%": 0.476,
+   "caught top5%": "20/42"
+  },
+  {
+   "model": "A: LR head (C=0.001)",
+   "ROC-AUC": 0.794,
+   "ROC 95%": "0.720-0.858",
+   "PR-AUC": 0.025,
+   "PR 95%": "0.013-0.060",
+   "recall@5%": 0.286,
+   "caught top5%": "12/42"
+  },
+  {
+   "model": "A: GBDT head",
+   "ROC-AUC": 0.74,
+   "ROC 95%": "0.650-0.821",
+   "PR-AUC": 0.015,
+   "PR 95%": "0.009-0.029",
+   "recall@5%": 0.214,
+   "caught top5%": "9/42"
+  },
+  {
+   "model": "A: MLP head (5-seed avg)",
+   "ROC-AUC": 0.783,
+   "ROC 95%": "0.703-0.852",
+   "PR-AUC": 0.021,
+   "PR 95%": "0.012-0.040",
+   "recall@5%": 0.31,
+   "caught top5%": "13/42"
+  },
+  {
+   "model": "A: GBDT on embedding + hand features",
+   "ROC-AUC": 0.769,
+   "ROC 95%": "0.684-0.843",
+   "PR-AUC": 0.09,
+   "PR 95%": "0.028-0.209",
+   "recall@5%": 0.357,
+   "caught top5%": "15/42"
+  },
+  {
+   "model": "B: LoRA + linear head",
+   "ROC-AUC": 0.416,
+   "ROC 95%": "0.334-0.494",
+   "PR-AUC": 0.004,
+   "PR 95%": "0.003-0.006",
+   "recall@5%": 0.048,
+   "caught top5%": "2/42"
+  }
+ ],
+ "backbone": "runs/fm_10k",
+ "split_manifest": {
+  "task": "default within 12 months of eval_ts (any product dpd>=90 or CHARGED_OFF)",
+  "train_cuts": [
+   "2026-04-01",
+   "2026-07-01",
+   "2026-10-01"
+  ],
+  "test_cut": "2027-10-01",
+  "horizon_months": 12,
+  "dpd_default": 90,
+  "data_end": "2028-09-30 00:00:00",
+  "eligibility": [
+   "event before cut",
+   "no default before cut",
+   "event inside label window"
+  ],
+  "val": "20% of train customers, grouped by user_id, stratified on ever-positive, seed 0",
+  "leaky_attributes_removed": [
+   "customer_is_active",
+   "is_cust_stat_clr_y_n",
+   "kyc_status",
+   "kyc_risk_rating",
+   "cust_segment",
+   "marketing_consent",
+   "preferred_contact_channel"
+  ],
+  "backbone": "runs/fm_10k",
+  "tokenizer_hash": "9d46e48fc085bbea3daae79a2e7aac135ee109731a02c6e46c35044f2829ccc5",
+  "counts": {
+   "train": {
+    "rows": 20309,
+    "defaulters": 95
+   },
+   "val": {
+    "rows": 5058,
+    "defaulters": 26
+   },
+   "test": {
+    "rows": 9015,
+    "defaulters": 42
+   }
+  }
+ }
+}

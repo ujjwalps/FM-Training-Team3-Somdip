@@ -100,7 +100,7 @@ Lenses: temporal leakage, label semantics, API correctness. All 6 findings were 
 | 2 | 05 v2 | Kernel died during embed (cut 1, 63%) | Tokenize ran single-process in the kernel and held memory; about 5k tqdm lines piled up; and (found later) the orphan kernel from run 1 | Tokenize in a subprocess (3 workers), `TQDM_DISABLE=1`, `del events; gc` |
 | 3 | 05 v3 | Kernel died during embed (cut 2) + `lmdb MDB_MAP_RESIZED` | **An orphan kernel (pid 7218) from a stopped earlier run** was still tokenizing into `tok_pit` in parallel, using 3.6 GB. `TaskStop` on the runner doesn't kill its kernel | Killed it, deleted `tok_pit`, and `run_notebook.py` now always calls `km.shutdown_kernel` |
 | 4 | 05 v4 + 06 v1 (log `run_05_then_06_attempt3.log`) | **05 succeeded** (17:25). 06 LoRA stalled (GPU 0%, 111 GB re-read). I stopped it (TaskStop + kill of the kernel), so the log ends in `DeadKernelError`. **Not an OOM** | 06 `ShardDataset(cache_bytes=2 GiB)`, but the band5 shards decode to 1.84 + 1.40 GB. Shuffled LoRA batches evict and re-read shards every batch | 06 cache set to 4.5 GB (all shards = 3.54 GB) |
-| 5 | 06 v2 (log `run_06_attempt4.log`) | **Running at handoff** (started 17:46) | — | — |
+| 5 | 06 v2 (log `run_06_attempt4.log`) | **Succeeded** (17:46 → 18:32). LoRA cell about 36 min (5 epochs × about 430 s + scoring) | — | — |
 
 Runs #1–#3 have no saved runner logs.
 
@@ -122,15 +122,8 @@ Runs #1–#3 have no saved runner logs.
   These are **optimistic**, because of review finding 4.
 
 ## 9. Status at handoff, and open items
-- **06 run:** in progress (log: `logs/credit_risk/run_06_attempt4.log` and the scratchpad `run06.log`).
-  When it's done: export `06_outputs.txt`, copy the run log, and fill the "Notebook 06 results" section of
-  RUN_RECORD.md.
-- **Commit plan (not done; waiting on the user):** new branch `credit-risk-head`, commit only `notebook/05`, `notebook/06`,
-  `scripts/`, `logs/credit_risk/`. Leave out `data/`, `runs/`, `.FM_pretraining/`, and the user's
-  `docs/2026-12-09-*.txt`. No push. The user's commit `04b5cef` on main holds **stale** 05 labels
-  and an old notebook. **User decision (18:05): include the two corrected label parquets**
-  (`data/credit_risk/labels/default_12m_{train,test}.parquet`, via git-lfs) in the same commit. The commit is
-  made after 06 finishes, so the committed 06 notebook has its outputs.
+- **06 run:** DONE at 18:32 (see section 11). `06_outputs.txt` exported; RUN_RECORD filled in.
+- **Commit plan:** superseded. The user asked for everything on `main` except the tok_pit shards. Final state is in section 11 ("Git (final)") and section 10 ("Git state").
 - **Blocked messages:** several user messages were blocked by a safety check and never seen. If they
   set limits, re-ask the user.
 - **Known limits to fix before quoting numbers:** (1) re-pretrain the backbone on events before 2027-10-01
@@ -237,3 +230,31 @@ Runs #1–#3 have no saved runner logs.
 **Review cross-reference:** `make_nb.py:<line>` in `review_findings_raw.json` = the 05 generator
 **before** the fixes, so its line numbers are stale. Not applied from the review: renaming the
 "customers not in head-train" slice label beyond the wording now used. Only the known-limit text was extended.
+
+## 11. Notebook 06 outcome (18:32) and the next decisions
+Full table: RUN_RECORD.md "Notebook 06 results". Chosen on val: MLP head. **Test ROC-AUC:** MLP 0.783, LR 0.794,
+**hand-feature baseline 0.795**, which is much better at the top of the list (PR-AUC 0.206 vs 0.021; 20 vs 13 of 42 in the top 5%).
+**The FM embedding does not yet beat simple delinquency features.** Calibration: good ranking, PDs about 35% low.
+
+**LoRA diagnosis (approach B failed: val about 0.5 at every epoch, test 0.416).** Since a linear probe on the frozen z
+reaches 0.84, the loop should at least learn the head. Suspects, most likely first:
+1. **Tiny, noisy batches:** token budget 24,576 with histories of about 8k tokens gives about 3 users per step. With 0.5%
+   positives, most steps have no positive. Combined with a positive weight of 53, the gradients are very noisy
+   (about 1,700 optimiser steps per epoch). Fix: gradient accumulation to about 64–128 users per step, or a
+   balanced batch sampler.
+2. **Head on raw z** (not standardised; approach A's LR/MLP standardise), with lr 1e-3 on both LoRA and the head.
+   Fix: LayerNorm or a fixed scaler before the head; lr 1e-4 for LoRA and 1e-3 for the head.
+3. **LoRA drifting the representation** from the first epoch (lr 1e-3, weighted loss). Check: run the same loop
+   with **LoRA disabled** (head only). It must reproduce about 0.8 val. If it doesn't, the loop has a bug (look at
+   the user_id↔row alignment in `lora_scores` and at train-mode effects in `PragmaModel.forward`).
+4. Reference point: `pragmatiq api.finetune` on the 2026-10-01 per-cut label file **with val users removed**.
+   If it learns and our loop doesn't, the loop is at fault.
+Each LoRA epoch costs about 7 min on the A10G. Debug the head-only loop on one cut first.
+
+**Next decisions for the user:** (a) debug or skip LoRA; (b) re-pretrain a clean backbone (before 2027-10-01) and
+re-run 05/06 to see whether the embedding gap to the baseline holds without leakage; (c) improve the embedding route
+(monthly cuts = 7, or embedding + hand features with tuning).
+
+**Git (final):** commits 04b5cef (user's), 6b0bbce, d9d6816, plus the final commit with runs/credit_risk_heads/, the 06 outputs
+and the results. All are local; **nothing is pushed** (no credentials on this machine). The user runs `git push origin main` with a PAT.
+`runs/` is git-ignored, so `runs/credit_risk_heads/` was added with `git add -f`.

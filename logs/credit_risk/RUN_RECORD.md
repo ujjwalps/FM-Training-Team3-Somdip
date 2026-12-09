@@ -14,7 +14,7 @@ product reaches 90+ days past due, or is charged off. The backbone is `runs/fm_1
 | Labels + split + embeddings (notebook) | `notebook/05_credit_risk_labels_split.ipynb` |
 | Head training (notebook) | `notebook/06_credit_risk_head_training.ipynb` |
 | Notebook generators / runner / exporter | `scripts/make_nb05_*.py`, `scripts/make_nb06_*.py`, `scripts/run_notebook.py`, `scripts/export_notebook_outputs.py` |
-| Notebook outputs as plain text | `logs/credit_risk/05_outputs.txt`; `06_outputs.txt` once the 06 run finishes |
+| Notebook outputs as plain text | `logs/credit_risk/05_outputs.txt`, `logs/credit_risk/06_outputs.txt` (the calibration table is a pandas Styler there, so it is shown in this file instead) |
 | Runner logs | `logs/credit_risk/run_*.log` |
 | Independent review findings (raw) | `logs/credit_risk/review_findings_raw.json` |
 | Data products | `data/credit_risk/` (`labels/`, `embeddings/`, `tok_pit/`, `intake_pit/`, `split_manifest.json`) |
@@ -66,8 +66,49 @@ and 4 post-cut lifelong dates. The same customer's embedding differs between cut
 Smoke LR on frozen embeddings (not the head): val ROC-AUC 0.808 (0.72–0.88); test ROC-AUC 0.785
 (0.71–0.86); test recall@5% 0.31.
 
-## Notebook 06 results
-_Filled in when the run finishes: see `logs/credit_risk/06_outputs.txt` and `runs/credit_risk_heads/results.json`._
+## Notebook 06 results (run finished 2026-12-09 18:32)
+
+**Chosen on val:** `A: MLP head (5-seed avg)` (val ROC-AUC 0.847).
+
+| model | val ROC-AUC | **test ROC-AUC (95%)** | test PR-AUC | test caught in top 5% |
+|---|---|---|---|---|
+| baseline: GBDT on hand delinquency features | 0.796 | **0.795** (0.715–0.862) | **0.206** | **20/42** |
+| A: LR head (C=0.001) | 0.841 | 0.794 (0.720–0.858) | 0.025 | 12/42 |
+| A: GBDT head | 0.809 | 0.740 (0.650–0.821) | 0.015 | 9/42 |
+| **A: MLP head (5-seed avg), chosen** | 0.847 | 0.783 (0.703–0.852) | 0.021 | 13/42 |
+| A: GBDT on embedding + hand features | 0.827 | 0.769 (0.684–0.843) | 0.090 | 15/42 |
+| B: LoRA + linear head | 0.552 | 0.416 (0.334–0.494) | 0.004 | 2/42 |
+
+Test = cut 2027-10-01, 9,015 customers, 42 defaulters. On customers not in head-train (2,278 rows, 10
+defaulters), all models fall between 0.69 and 0.74 ROC-AUC (LoRA 0.55), with ranges of about ±0.2.
+
+**Calibration (chosen MLP, Platt fitted on val), test, by score quintile:**
+
+| band | rows | mean predicted PD | observed default rate | defaulters |
+|---|---|---|---|---|
+| 1 low | 1,803 | 0.0001 | 0.0000 | 0 |
+| 2 | 1,803 | 0.0004 | 0.0033 | 6 |
+| 3 | 1,803 | 0.0008 | 0.0017 | 3 |
+| 4 | 1,803 | 0.0021 | 0.0022 | 4 |
+| 5 high | 1,803 | 0.0119 | 0.0161 | 29 |
+
+The mean predicted PD is 0.0031 against an observed rate of 0.0047. Ranking is good (29 of 42 defaulters are in the top
+band), but the predicted PDs are about 35% too low overall. Re-fit Platt on the latest labelled cut.
+
+**How to read this:**
+1. **The FM embedding does not beat simple delinquency features yet.** Test ROC-AUC is equal (0.794 LR vs
+   0.795 baseline), but the baseline is far better at the top of the list (PR-AUC 0.21 vs 0.02; 20 vs 12–13
+   of 42 caught in the top 5%). The embedding ranks the broad population reasonably well but misses the
+   "already sliding" customers that `max_dpd_3m` / `last_dpd` flag directly. Adding the hand features to the
+   embedding (GBDT both) helps the top of the list (15/42), but does not beat the baseline alone.
+2. **Val overstates the FM heads** (val 0.84 vs test 0.78–0.79). Val drove tuning, choice and calibration, and
+   the backbone saw all periods. The baseline is stable (0.796 vs 0.795).
+3. **LoRA failed to learn.** Val ROC-AUC per epoch was 0.474 / 0.486 / 0.552 / 0.466 / 0.506 (5 epochs, about 430 s each,
+   early stop), and test 0.416 is below chance. A linear probe on the **frozen** embedding reaches 0.84 val, so
+   even the head alone should have learned something. This points to an optimisation problem or a bug in the
+   custom loop, not to a lack of signal. See "LoRA diagnosis" in HANDOFF_CONTEXT.md.
+
+Full outputs: `logs/credit_risk/06_outputs.txt`, `runs/credit_risk_heads/results.json`, `test_scores.parquet`.
 
 ## Reproduce
 Before re-running: if profiles, leaky lists or the tokenizer changed (or a tokenize run crashed), delete
