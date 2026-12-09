@@ -1,0 +1,8 @@
+[exp2] args {'exp': 'exp2', 'no_lora': False, 'scale': False, 'eval_backbone': True, 'rank': 8, 'lora_lr': 0.0001, 'head_lr': 0.001, 'accum_users': 64, 'neg_frac': 0.25, 'epochs': 4, 'cuts': ['2026-10-01']}  train rows 3699 pos 14  trainable 196,994  pos weight 65.8
+[exp2] after shard filter: train rows 3699 pos 14; val rows 2754 pos 7
+[exp2] epoch 0 (untrained head) val AUC 0.239  unique scores 2754  score std 0.4286  (71s)
+[exp2] epoch 1: 935 rows, 15 optimiser steps, mean loss/row 1.536, max |lora_B| 0.043, train 48s
+[exp2] epoch 1 val AUC 0.516  unique scores 2754  score std 0.4067  (69s)
+[exp2] epoch 2: 935 rows, 15 optimiser steps, mean loss/row 1.378, max |lora_B| 0.075, train 47s
+[exp2] epoch 2 val AUC 0.697  unique scores 2753  score std 0.6666  (69s)
+[exp2] epoch 3: 935 rows, 15 optimiser steps, mean loss/row 1.288, max |lora_B| 0.111, train 47s

@@ -148,6 +148,9 @@ def exp2(args):
     model.to(DEVICE)
     tr = load("train").filter(pl.col("eval_ts").is_in([pd.Timestamp(c) for c in args.cuts]))
     va = load("val")
+    # memory (shared 15 GB machine): keep only users whose records are outside band5_shard00000 (1.84 GB decoded)
+    small = {u for u in ds.index.order if not ((m := ds.index.meta(u)).band == 5 and m.shard == 0)}
+    tr = tr.filter(pl.col("user_id").is_in(list(small))); va = va.filter(pl.col("user_id").is_in(list(small)))
     z05 = np.stack(load("train")["embedding"].to_numpy())
     mu, sd = torch.tensor(z05.mean(0), device=DEVICE), torch.tensor(z05.std(0) + 1e-6, device=DEVICE)
     head = ClassificationHead(192, n_classes=2).to(DEVICE)
@@ -169,14 +172,22 @@ def exp2(args):
             users = set(d.filter(pl.col("eval_ts") == cut)["user_id"])
             for b in batches(ds, users, cut, shuffle=False, epoch=0):
                 b = b.to(DEVICE)
-                with torch.no_grad(), AC():
-                    pr = torch.softmax(head(norm(model.embed_users(b).float())).float(), -1)[:, 1].cpu().numpy()
+                with torch.no_grad():
+                    with AC():
+                        z = model.embed_users(b)
+                    lg = head(norm(z.float()))                      # fp32 head (bf16 head quantised scores)
+                    pr = (lg[:, 1] - lg[:, 0]).cpu().numpy()        # logit margin: same ranking, no saturation
                 out.update({(u, cut): float(x) for u, x in zip(b.user_ids, pr)})
         return np.array([out[(u, t)] for u, t in zip(d["user_id"], d["eval_ts"])])
 
-    t0 = time.time(); print(f"[exp2] epoch 0 (untrained head) val AUC {roc_auc_score(va['label'], score(va)):.3f} ({time.time()-t0:.0f}s)")
+    def report(tag, t0):
+        sv = score(va)
+        print(f"[exp2] {tag} val AUC {roc_auc_score(va['label'], sv):.3f}  unique scores {len(np.unique(sv))}  "
+              f"score std {sv.std():.4f}  ({time.time()-t0:.0f}s)", flush=True)
+    print(f"[exp2] after shard filter: train rows {tr.height} pos {int(tr['label'].sum())}; val rows {va.height} pos {int(va['label'].sum())}")
+    report("epoch 0 (untrained head)", time.time())
     for ep in range(args.epochs):
-        t0 = time.time(); model.train(not args.no_lora); head.train(); seen = steps = 0; acc_users = 0; acc_loss = []
+        t0 = time.time(); model.train(not (args.no_lora or args.eval_backbone)); head.train(); seen = steps = 0; acc_users = 0; acc_loss = []
         opt.zero_grad(set_to_none=True)
         for cut in tr["eval_ts"].unique().sort().to_list():
             dc = tr.filter(pl.col("eval_ts") == cut)
@@ -188,7 +199,8 @@ def exp2(args):
                 b = b.to(DEVICE, non_blocking=True)
                 y = torch.tensor([lab[u] for u in b.user_ids], device=DEVICE)
                 with AC():
-                    logits = head(norm(model.embed_users(b).float()))
+                    z = model.embed_users(b)
+                logits = head(norm(z.float()))                       # fp32 head
                 # sum-reduced weighted CE, normalised per accumulated group below
                 loss = torch.nn.functional.cross_entropy(logits.float(), y, weight=cw, reduction="sum")
                 (loss / args.accum_users).backward()
@@ -198,9 +210,10 @@ def exp2(args):
                     acc_users = 0; steps += 1
         if acc_users:
             torch.nn.utils.clip_grad_norm_(params, 1.0); opt.step(); opt.zero_grad(set_to_none=True); steps += 1
-        auc = roc_auc_score(va["label"], score(va))
+        lora_norm = max([q.norm().item() for n_, q in model.named_parameters() if "lora_b" in n_] or [0.0])
         print(f"[exp2] epoch {ep+1}: {seen:,} rows, {steps} optimiser steps, mean loss/row {np.sum(acc_loss)/seen:.3f}, "
-              f"val AUC {auc:.3f}, {time.time()-t0:.0f}s", flush=True)
+              f"max |lora_B| {lora_norm:.3f}, train {time.time()-t0:.0f}s", flush=True)
+        report(f"epoch {ep+1}", time.time())
 
 
 if __name__ == "__main__":
@@ -208,6 +221,7 @@ if __name__ == "__main__":
     ap.add_argument("exp", choices=["exp0", "exp1", "exp2"])
     ap.add_argument("--no-lora", action="store_true")
     ap.add_argument("--scale", action="store_true")
+    ap.add_argument("--eval-backbone", action="store_true", help="backbone in eval mode (no dropout) while LoRA trains")
     ap.add_argument("--rank", type=int, default=8)
     ap.add_argument("--lora-lr", type=float, default=1e-4)
     ap.add_argument("--head-lr", type=float, default=1e-3)

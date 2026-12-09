@@ -57,3 +57,24 @@ Peak RSS 5.4 GB. Result (`exp0.log`), 600 val users at cut 2026-10-01:
 **Conclusion:** the head learns on these z (exp1) and the loop reproduces them exactly, so the remaining suspect is
 **H3: LoRA updates (lr 1e-3, about 5k single-user steps per epoch) wreck the small discriminative deviations**, possibly made
 worse by train-mode dropout. Next is exp2: A head-only, B the original recipe, C a low LoRA lr with gradient accumulation.
+
+### Code review (read-only workflow, 12 agents, finished 19:20): `code_review/`
+Confirmed from the saved artefacts:
+- LoRA test scores take only **4 distinct values** (0.00078–0.00082), because the head ran under bf16 autocast and so
+  the logits were quantised.
+- The head weights show (W1−W0)·z ≈ −7 for everyone, so the **LoRA-adapted backbone collapsed z**. The LoRA B norms grew
+  to 0.9–2.1 at lr 1e-3.
+- **96% of steps hold 1 user**: the sampler budgets on full-history token counts, not counts after the cut.
+- With 1-user batches, `weight=` in mean-reduced CE cancels, so the 53× positive weight did nothing. Verdict: real, but
+  not the cause of the collapse.
+- Batches are ordered by cut and band, not shuffled across them. One global clip covers LoRA and head. Dropout is on in train mode.
+**Fix set used from here (exp2):** accumulate 64 users per step, sum-reduced CE ÷ constant, separate lrs (head 1e-3,
+LoRA 1e-4), **fp32 head outside autocast**, score with the logit margin, report unique-score count and max |LoRA B|.
+
+### exp2A: head only through the real loop (LoRA off, backbone eval), cut 2026-10-01 (19:25)
+**Memory filter:** users outside band5_shard0. Train 3,699 rows / 14 pos (935 rows per epoch with 25% negatives);
+val 2,754 rows / **7 pos**, which is noisy. Peak RSS 4.5 GB. Log `exp2A_headonly.log`.
+**Result:** val AUC epoch 0 = 0.239 (random head), epoch 1 = 0.498, epoch 2 = **0.691**. Every score is unique, and the std
+grows. Only 15 optimiser steps per epoch.
+**Conclusion:** the loop path learns once the fixes are in (it is still climbing; with 15 steps per epoch it is under-trained).
+The data path is sound. Next is exp2C: the same loop with LoRA (lr 1e-4) to see whether z survives.
