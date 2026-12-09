@@ -1,0 +1,43 @@
+{
+  "task": "default within 12 months of eval_ts (any product dpd>=90 or CHARGED_OFF)",
+  "train_cuts": [
+    "2026-04-01",
+    "2026-07-01",
+    "2026-10-01"
+  ],
+  "test_cut": "2027-10-01",
+  "horizon_months": 12,
+  "dpd_default": 90,
+  "data_end": "2028-09-30 00:00:00",
+  "eligibility": [
+    "event before cut",
+    "no default before cut",
+    "event inside label window"
+  ],
+  "val": "20% of train customers, grouped by user_id, stratified on ever-positive, seed 0",
+  "leaky_attributes_removed": [
+    "customer_is_active",
+    "is_cust_stat_clr_y_n",
+    "kyc_status",
+    "kyc_risk_rating",
+    "cust_segment",
+    "marketing_consent",
+    "preferred_contact_channel"
+  ],
+  "backbone": "runs/fm_10k",
+  "tokenizer_hash": "9d46e48fc085bbea3daae79a2e7aac135ee109731a02c6e46c35044f2829ccc5",
+  "counts": {
+    "train": {
+      "rows": 20309,
+      "defaulters": 95
+    },
+    "val": {
+      "rows": 5058,
+      "defaulters": 26
+    },
+    "test": {
+      "rows": 9015,
+      "defaulters": 42
+    }
+  }
+}

@@ -19,7 +19,7 @@ train it two ways:
 
 | approach | what trains | cost | when it wins |
 |---|---|---|---|
-| **A. frozen backbone** | only the head (LR / GBDT / MLP) on the precomputed embeddings | seconds | few labels (our case: about 150 default rows) |
+| **A. frozen backbone** | only the head (LR / GBDT / MLP) on the precomputed embeddings | seconds | few labels (our case: 95 train + 26 val default rows) |
 | **B. LoRA + head** | the head **and** small low-rank adapters inside the backbone, end to end on the tokens | about 30-60 min on the A10G | more labels, or when the embedding misses task-specific detail |
 
 We also train a **no-FM baseline** on simple delinquency features. A head only earns its place if it beats
@@ -174,7 +174,7 @@ display(pd.DataFrame(H["train"], columns=HAND_COLS).assign(label=Y["train"]).gro
 """)
 
 md(r"""
-**GBDT settings, chosen on val from a small grid.** We keep it small because there are only about 150
+**GBDT settings, chosen on val from a small grid.** We keep it small because there are only 95 train
 default rows. `min_samples_leaf >= 50` stops a leaf from memorising single defaulters. GBDT handles missing
 values (customers with no delinquency rows) natively.
 """)
@@ -216,7 +216,7 @@ cut at `eval_ts`.
 ### 3.1 Logistic regression
 The simplest head: one weight per embedding dimension. `StandardScaler` is fitted on train only.
 `class_weight="balanced"` gives the rare defaulters as much total weight as the non-defaulters. `C` (the
-inverse penalty strength) is chosen on val. With about 150 positives and 192 inputs, a strong penalty is
+inverse penalty strength) is chosen on val. With 95 positives and 192 inputs, a strong penalty is
 usually best.
 """)
 
@@ -464,7 +464,7 @@ chance of default. Pricing, provisioning (IFRS 9 expected loss) and limit settin
 **probability of default**. ROC-AUC doesn't care, because ranking is unchanged.
 
 **How:** Platt scaling, a 1-variable logistic regression of the label on logit(score), fitted on **val**. It
-has 2 parameters, which suits about 50 val defaulters (isotonic regression would overfit). We check it on
+has 2 parameters, which suits 26 val defaulters (isotonic regression would overfit). We check it on
 test: in each score band, mean predicted PD against the observed default rate.
 """)
 
@@ -519,14 +519,15 @@ md(r"""
   05, known limit 1). Do that before quoting a result.
 
 **Next ideas** (in order of expected value with this little data):
-1. **More labelled rows:** monthly instead of quarterly train cuts (9 cuts from 2026-01 to 2026-10, same
-   leakage rules). That's more default rows, but they are correlated, so the val split must stay grouped by
+1. **More labelled rows:** monthly instead of quarterly train cuts (7 cuts, 2026-04-01 to 2026-10-01; earlier
+   cuts break the 6-month-history rule, and every train window must end by 2027-10-01). That's more default rows, but they are correlated, so the val split must stay grouped by
    customer.
 2. **A clean backbone** (see above), then re-run notebooks 05 and 06 with `FM_RUN` pointing to it.
 3. **LoRA tuning**: rank 4/16, lr 3e-4, a hidden layer in the head (`ClassificationHead(hidden=64)`).
    Only worth it when B is close to A on val.
-4. **Stability:** score the 2027-04 cut as a second out-of-time check, so the result doesn't depend on one
-   test window.
+4. **Stability:** a second test cut, for example 2027-04-01, is **not** out-of-time against these train cuts (its
+   window overlaps the 2026-07/10 train windows and the test window). Train only on cuts whose windows end
+   before it, or report it as not out-of-time.
 """)
 
 nb = nbf.v4.new_notebook(cells=cells, metadata={"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"}})

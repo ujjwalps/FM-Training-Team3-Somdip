@@ -21,7 +21,7 @@ scripts are in `scratchpad/q*.py`, `scratchpad/chk*.py` and `scratchpad/lbl/` (t
   later `py-spy`. py-spy needs sudo (ptrace) to attach, so it was unusable.
 
 ## E3. Data availability
-- `data/batch3_10k/10k_data/*/*.parquet` are **git-lfs pointer files (131 bytes)**, never pulled. The raw
+- `data/batch3_10k/10k_data/*/*.parquet` are **git-lfs pointer files (129–133 bytes)**, never pulled. The raw
   tables are not available.
 - Real files: `data/intake_out_10k/events.parquet` (502 MB), `profiles.parquet`,
   `runs/fm_10k/checkpoints/last.pt`, `runs/fm_10k/tokenizer/`.
@@ -85,5 +85,5 @@ scripts are in `scratchpad/q*.py`, `scratchpad/chk*.py` and `scratchpad/lbl/` (t
   0.28 GB; total 3.54 GB.
 - On-disk uncompressed sizes are much smaller (0.57 / 0.43 GB). Don't size the cache from parquet metadata.
 - Embedding time per cut (A10G): 178–225 s for 8.3k–9.0k users.
-- Tokenize: about 950 s single-process in the kernel, about 5 min with 3 workers in a subprocess.
+- Tokenize: about 950 s single-process in the kernel; 379 s (about 6.3 min) with 3 workers in a subprocess (final 05 run).
 - Stalled LoRA (2 GB cache): 111 GB `rchar`, about 107 MB/s re-reading, GPU 0%.

@@ -360,8 +360,9 @@ assert not any(m["key"] in LEAKY_LIFELONG for r in rows for m in r["lifelong"])
 
 # events are reused as they are: cutting at eval_ts happens later, per cut (step 8)
 ev_link = OUT / "intake_pit/events.parquet"
-if not ev_link.exists():
-    ev_link.symlink_to(INTAKE / "events.parquet")
+if not ev_link.is_symlink():
+    # relative link, so the repo works after a clone on another machine
+    ev_link.symlink_to(Path("../../intake_out_10k/events.parquet"))
 print("kept attribute keys:", sorted(kept_keys))
 print("kept lifelong keys :", sorted({m["key"] for r in rows for m in r["lifelong"]}))
 """)
@@ -612,6 +613,7 @@ manifest_out = {
     "eligibility": ["event before cut", "no default before cut", "event inside label window"],
     "val": "20% of train customers, grouped by user_id, stratified on ever-positive, seed 0",
     "leaky_attributes_removed": LEAKY_ATTRS,
+    "leaky_lifelong_removed": LEAKY_LIFELONG,
     "backbone": str(FM_RUN.relative_to(ROOT)), "tokenizer_hash": run_hash,
     "counts": {s: {"rows": data.filter(pl.col("split") == s).height,
                    "defaulters": int(data.filter(pl.col("split") == s)["label"].sum())}

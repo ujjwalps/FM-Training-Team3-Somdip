@@ -1,0 +1,380 @@
+
+❯ what can you see in the codebase
+
+  Ran 3 shell commands (ctrl+o to expand)
+  ⎿  19 skills available
+
+● This repo is an end-to-end pipeline that takes raw bank tables and produces a
+  pretrained transactional foundation model ("FM Training, Team 3"). The
+  pipeline runs through to embeddings, but the README is behind on both progress
+  and where the data lives.
+
+  Structure
+
+  Data_intake/: your own code, about 5.5k lines of Python. It turns 12 raw
+  source tables into the two files that pragmatiq
+  (https://github.com/dynamiq-ai/pragmatiq) reads, events.parquet and
+  profiles.parquet.
+  - intake/ (Data_intake/intake/) holds the package: discover, map, stage,
+    transform, validate, quality, report, and a command-line entry point in
+    cli.py (Data_intake/intake/cli.py).
+  - mappings/fm_lnd_10k.yaml (Data_intake/mappings/fm_lnd_10k.yaml) is the
+    reviewed mapping. The .draft.yaml beside it is the unreviewed output of the
+    discover step.
+  - tests/test_pragmatiq_binding.py
+    (Data_intake/tests/test_pragmatiq_binding.py) has 4 tests that bind the
+    intake to pragmatiq.
+  - verification/ (Data_intake/verification/) has the scripts behind each number
+    in the change records.
+  - DECISIONS.md (Data_intake/DECISIONS.md), ALTERNATIVES.md
+    (Data_intake/ALTERNATIVES.md) and CHANGE_RECORDS.md
+    (Data_intake/CHANGE_RECORDS.md) document the choices made, the options not
+    taken and every change. There's also a .patch that binds the intake to
+    pragmatiq.
+
+  pragmatiq does validation, tokenizing, pretraining and embedding. It isn't
+  copied into the repo; requirements.txt pins it to commit eb6928c.
+
+  Data and results:
+  - data/batch3_10k/10k_data/ holds the 12 source tables (customers,
+    transactions, sessions, fraud and collections cases, products, merchants)
+    for a 10,000-customer sample.
+  - data/intake_out_10k/ holds the intake output: about 29.8M events and 10k
+    profiles.
+  - data/tok_10k/ holds the tokenizer, the token shards and an LMDB user index.
+  - data/embeddings_10k.parquet holds 192-dimensional embeddings for 9,585
+    users.
+  - runs/ has two runs, gpu_smoke and fm_10k, each with a checkpoint, tokenizer
+    and metrics. They're also packed in fm_10k_gpu_results.tar.gz (80 MB).
+
+  Other files:
+  - logs/ has a log for each pipeline step, both the CPU runs and the GPU runs
+    (gpu_00 to gpu_08). The pretrain run's last logged event loss was about
+    1.87, at about 310k tokens/sec, using 5.3 GB of GPU memory.
+  - configs/ has two short check configs (smoke.yaml, gpu_smoke.yaml).
+  - There are two notebooks: one validates the pipeline and one covers
+    downstream tasks.
+  - docs/CODEDUMP.txt is a running walkthrough of the code, with run outputs.
+
+  Inconsistencies
+
+  1. The README's status table is out of date. It lists "tokenize, pretrain,
+     embed on the GPU server" as the next step, but the logs and runs/fm_10k
+     show all three are finished.
+  2. The data is committed to git, though the README and .gitignore comment say
+     it isn't. The parquet files are tracked through Git LFS (set in
+     .gitattributes), as are the LMDB index and the 80 MB tarball. The README
+     also says the source tables go in data/10k_data/, but they're actually at
+     data/batch3_10k/10k_data/.
+  3. Some files are duplicated. Both notebooks exist at the repo root and again
+     in notebook/, with identical contents. The runs/ folder and the tarball
+     also contain the same results.
+  4. There's a Python virtual environment named .FM_pretraining/ at the repo
+     root. It's untracked, but .gitignore only covers .venv/, so it's one git
+     add . away from being committed.
+
+  I can fix any of these, for example by updating the README, removing the
+  duplicate notebooks, or adding the environment folder to .gitignore.
+
+❯ <ide_opened_file>The user opened the file
+  /home/somdip.sen/FM-Training-Team3-Somdip/notebook/04_downstream_tasks.ipynb
+  in the IDE. This may or may not be related to the current
+  task.</ide_opened_file>
+
+❯ as you can see here I have a trained pragma foundation model trained on 10k
+  sample data. Now This is a notebook used for downstream task on credit risk.
+  can you please label the data, do train test split on cutdate and do
+  necessary things so that I can proceed with the training a head on top of the
+  existing architechture. Keep in mind you have to write the steps you are
+  following and tell me why did you did that. /toot
+  ⎿  1 agent type available
+  ⎿  9 skills available
+
+  Ran 5 shell commands · 1 failed (ctrl+o to expand)
+
+● The raw tables in data/batch3_10k are only Git LFS pointers and were never
+  pulled, though events.parquet, the checkpoint and the tokenizer are real
+  files. Next I'm checking whether the labels can come directly from the events.
+  · summary
+
+  Ran 6 shell commands · 1 failed (ctrl+o to expand)
+
+● The profiles only store each customer's current state, so they can't be
+  rebuilt as of an earlier date. I'm now checking the delinquency fields in the
+  events to pin down the label definition. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Each cut date gives only about 42 defaulters, so I'll build the training set
+  from several cut dates. Next I'm checking how pragmatiq handles per-customer
+  cutoffs and label tables.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Pragmatiq's finetune and probe need one row per user, so I'm writing a
+  separate label file per cut date plus a stacked table, and a leakage check on
+  the profile attributes is next. · summary
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Fields that are recorded as of 2028 leak the outcome, with kyc_status=EXPIRED
+  showing a 0.2% bad rate against 1.7% overall, so I'm dropping them. Next I'm
+  checking whether the tokenizer's event cap cuts off history before an early
+  cut date. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The 6,500-event cap is applied when batches are built, after the cut-date
+  truncation, so early cut dates keep their history. Next I'm checking for a
+  notebook runner so I can execute the notebook.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● I have what I need. Next I'm writing the notebook.
+
+  Made 1 scratchpad edit +586, ran 1 shell command (ctrl+o to expand)
+
+● Now I'll generate and run the notebook in the background. It tokenizes about
+  30M events and embeds about 36k (customer, cut) rows.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The notebook is running. Meanwhile I'm starting an independent review workflow
+  that checks the leakage logic, the label semantics and the pragmatiq API
+  usage.
+
+● Workflow(Independent lens reviews of the credit-risk label/split notebook,
+          then adversarial verification)
+  ⎿  /workflows to view dynamic workflow runs
+
+● Both are running in the background: the notebook run (tokenize, then embed 4
+  cuts on the A10G) and the 3-lens review. I'll report back once they finish.
+
+❯ whee is the steps you have done is written
+
+● The steps are written in the new notebook
+  notebook/05_credit_risk_labels_split.ipynb. Each step has a markdown cell
+  saying what it does and why, followed by its code cell. I didn't change your
+  04_downstream_tasks.ipynb (notebook/04_downstream_tasks.ipynb).
+
+  ┌─────┬──────────────────────────────────┬────────────────────────────────┐
+  │  §  │               Step               │              Why               │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │     │ Get the days-past-due and        │ The raw tables are only Git    │
+  │ 1   │ product status from              │ LFS placeholder files here,    │
+  │     │ events.parquet                   │ and events.parquet is what the │
+  │     │                                  │  model was trained on          │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │ 2   │ Default = any product 90+ days   │ The standard definition, and   │
+  │     │ past due, or charged off         │ the same one notebook 04 uses  │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │     │ Cut dates: train on 2026-04-01,  │ This is an out-of-time split,  │
+  │ 3   │ 2026-07-01 and 2026-10-01; test  │ and no train label window runs │
+  │     │ on 2027-10-01                    │  past the test cut             │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │     │ Keep only customers with history │ Otherwise the label is         │
+  │ 4   │  before the cut, no earlier      │ unknown, or the customer is    │
+  │     │ default, and activity in the     │ already in default             │
+  │     │ label window                     │                                │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │     │ Split the train customers 80/20  │ The same customer appears at 3 │
+  │ 5   │ into train and val, by customer  │  cut dates, so splitting by    │
+  │     │                                  │ row would leak                 │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │     │ Remove 7 leaky profile           │ They describe the customer as  │
+  │ 6   │ attributes, such as              │ of 2028, which is the future   │
+  │     │ customer_is_active and           │ at each cut date               │
+  │     │ kyc_status                       │                                │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │ 7   │ Tokenize with the fm_10k         │ The tokenizer must match the   │
+  │     │ tokenizer                        │ one the model was trained with │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │     │ Embed each (customer, cut date)  │ This keeps the label window    │
+  │ 8   │ pair with history cut at the cut │ out of the input               │
+  │     │  date                            │                                │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │ 9   │ Run checks A–F that stop with an │ Leakage would otherwise go     │
+  │     │  error if leakage is found       │ unnoticed                      │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │ 10  │ Fit a quick logistic regression  │ Only to confirm the data has   │
+  │     │                                  │ signal; it isn't the head      │
+  ├─────┼──────────────────────────────────┼────────────────────────────────┤
+  │ 11  │ List the output files, the next  │ So you know what to use for    │
+  │     │ step (the head) and known limits │ training the head              │
+  └─────┴──────────────────────────────────┴────────────────────────────────┘
+
+  The cells are filled in, but the outputs are still being generated: the run is
+  in the background, embedding 4 cut dates on the GPU. The leakage review is
+  also still running. I'll send the results when both finish.
+
+● Dynamic workflow "Independent lens reviews of the credit-risk label/split
+  notebook, then adversarial verification" completed · 9m 3s
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The review confirmed two serious bugs, so the current notebook run would
+  produce bad embeddings. I'm stopping it, fixing the generator, and re-running.
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ pkill -f "NotebookClient" ; pkill -f "ipykernel_launcher" ; sleep 1; ls /home/somdip.sen/FM-Training-Team3-Somdip/data/credit_risk/ ; rm -rf /home/somdip.sen/FM-Training-Team3-Somdip/data/credit_risk/tok_pit; cd /home/somdip.sen/FM-Training-Team3-Somdip && .FM_pretraining/bin/python -c "
+     import p…
+  ⎿  1 action blocked by auto mode
+     │ Auto mode: [Destructive or Unwanted Actions]
+
+● Stop Task
+  ⎿  .FM_pretraining/bin/python
+     /tmp/claude-1011/s/405217226457/scratchpad/make_nb.py
+     notebook/05_credit_risk_labels_split.ipynb && cd notebook &&
+     PATH=$PWD/../.FM_p… · stopped
+
+  Ran 1 shell command (ctrl+o to expand)
+● Bash(rm -rf /home/somdip.sen/FM-Training-Team3-Somdip/data/credit_risk/tok_pit
+      && echo removed)
+  ⎿  Deleted data/credit_risk/tok_pit/tokenizer/tokenizer.json -1
+      1 -{"binner_base": {"action_amount_collected": 140, "amount": 236, 
+        -"amount_collected_to_date": 301, "amt_txn": 366, "approved_amoun
+        -t": 441, "balance_before": 506, "confirmed_loss_amount": 636, "c
+        -redit_score_bureau": 947, "credit_score_internal": 1012, "curren
+        -t_balance": 1087, "fx_rate": 1704, "instalment_amount": 1740, "i
+        -nterest_rate_pct": 1822, "minimum_due": 1942, "outstanding_at_as
+        -signment": 2515, "overdue_amount": 2580, "overdue_principal_amt"
+        -: 2645, "principal_amount": 2742, "sanctioned_amount": 3148, "to
+        -tal_aum": 3327, "total_exposure_amount": 3392}, "binners": {"act
+        -ion_amount_collected": {"edges": [15.96375, 21.695625, 29.532187
+        -5, 37.885, 52.3928125, 60.809375, 74.71437499999999, 84.565, 89.
+        -6065625, 97.175625, 104.6453125, 120.35875, 133.261875, 145.1087
+        -5, 154.039375, 164.675, 176.94625, 188.273125, 200.87875, 210.81
+        -25, 223.0921875, 234.933125, 248.4734375, 261.795, 271.98875, 28
+        -7.029375, 304.7078125, 336.97125, 352.4103125, 364.67875, 376.49
+        -15625, 395.24, 409.9484375, 425.87875, 440.17625, 447.87625, 459
+        -.1484375, 490.236875, 517.3128125000001, 560.8775, 606.387499999
+        -9999, 642.11, 660.6453124999999, 687.425, 720.941875, 732.66625,
+        - 780.5103124999999, 820.2, 853.9515625, 930.448125, 976.0615625,
+        - 1040.65875, 1152.2978125, 1255.336875, 1316.125, 1407.5725, 168
+        -4.9734375, 1796.061875, 2021.0578125, 2415.11, 2627.74125, 2913.
+        -85625, 4002.02125], "n_buckets": 64}, "amount": {"edges": [3.5, 
+        -5.41, 8.02, 10.159375, 12.02, 14.33, 16.35, 18.63, 20.39, 22.688
+        -437500000003, 25.01, 27.36, 29.72, 32.12, 34.69, 37.38, 40.0, 41
+        -.17, 44.34, 47.396875, 50.54, 53.8, 57.05140625, 60.0, 61.8, 65.
+        -73, 69.97, 74.43, 79.23, 81.57, 87.06, 93.15, 99.26, 101.6446875
+        -, 108.37953125, 115.66, 122.56921874999999, 131.15, 140.0, 148.2
+        -575, 160.0, 173.1634375, 187.88828124999998, 200.423125, 219.79,
+        - 240.0784375, 265.09125, 295.0275, 324.94734375, 365.304375, 416
+        -.53, 476.6875, 548.9601562500001, 649.495625, 786.2920312499999,
+        - 964.4975000000001, 1163.82015625, 1460.8912500000001, 1918.1298
+        -4375, 2502.08125 … [+59312 chars]                               
+        \ No newline at end of file
+  ⎿  Deleted data/credit_risk/tok_pit/tokenizer/tokenizer.hash -1
+      1 -9d46e48fc085bbea3daae79a2e7aac135ee109731a02c6e46c35044f2829ccc5
+        \ No newline at end of file
+  ⎿  … +3 files changed
+     data/credit_risk/tok_pit/user_index.lmdb/data.mdb (deleted)
+     data/credit_risk/tok_pit/user_index.lmdb/lock.mdb (deleted)
+     data/credit_risk/tok_pit/shards/band5_shard00000.parquet (deleted)
+
+● Now I'm applying the fixes to the generator.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The notebook is running again with the fixes. The review found and confirmed
+  these problems:
+
+  - Profiles lost all their attributes: my step 6 saved the profiles in a format
+    pragmatiq misreads, so every customer's attributes would have been lost. It
+    now keeps the original format.
+  - Leak through kyc_last_review_date: this date only holds the latest review as
+    of 2028, so it gave away whether a customer was reviewed after the cut
+    date. It is now removed.
+  - Check E could never fail: it now confirms that no leaky fields are in the
+    tokenized profiles and that the demographics you keep are actually there.
+  - Missed defaults: a few customers crossed 90+ days only in the collections
+    records. Those are now counted as defaults too.
+  - Pretraining caveat: the foundation model was pretrained on every customer's
+    full history, so the val numbers are optimistic as well as the test numbers.
+    The notebook's known-limits section now says so and gives the steps for a
+    clean re-pretrain.
+
+  I'll report the label counts, check results and the logistic-regression smoke
+  check once the run finishes, in about 10 minutes.
+
+❯ now write the head training notebook
+
+● While that runs, I'm writing the head notebook. First I'm checking how
+  pragmatiq's LoRA fine-tuner returns its head, so the notebook can score the
+  test set with it.
+
+  Listed 1 directory, ran 2 shell commands (ctrl+o to expand)
+
+● The 05 run is still embedding. I have what I need from pragmatiq, so I'm
+  writing the head notebook now.
+
+  Made 1 scratchpad edit +530 (ctrl+o to expand)
+
+● Bash(cd /home/somdip.sen/FM-Training-Team3-Somdip &&
+      .FM_pretraining/bin/python
+      /tmp/claude-1011/s/405217226457/scratchpad/make_nb06.py
+      notebook/06_credit_risk_head_…)
+  ⎿  1 file changed (binary, mode only, too large, or hidden by a Read
+     rule)
+     notebook/06_credit_risk_head_training.ipynb
+
+● The head notebook is written: notebook/06_credit_risk_head_training.ipynb. As
+  in 05, each step has a markdown cell explaining what it does and why.
+
+  Training protocol: models are fitted on train and chosen by val ROC-AUC, then
+  the test set (the 2027-10-01 cut) is scored once.
+
+  §: 1
+  What: Score with ROC-AUC, PR-AUC and recall@5%, with a 95% range from
+    resampling customers
+  Why: Each val customer has up to 3 rows, so resampling rows would make the
+    range too narrow
+  ────────────────────────────────────────
+  §: 2
+  What: No-FM baseline: GBDT on simple delinquency features (max days past due
+    over 3/6/12 months, collections actions, activity counts)
+  Why: The foundation model has to beat what an analyst could build quickly
+  ────────────────────────────────────────
+  §: 3.1–3.3
+  What: A. Frozen-embedding heads: LR with C chosen on val, GBDT with a small
+    grid, MLP averaged over 5 seeds with early stopping on val
+  Why: Cheap, and suited to having only about 150 default rows
+  ────────────────────────────────────────
+  §: 3.4
+  What: GBDT on the embedding plus the delinquency features
+  Why: Shows whether the embedding adds anything on top of standard credit
+    features
+  ────────────────────────────────────────
+  §: 4
+  What: B. LoRA adapters + pragmatiq's ClassificationHead, trained end to end
+    with a custom training loop
+  Why: Uses all 3 train cut dates, our customer-disjoint val split, a
+    class-weighted loss with a fresh 25% sample of non-defaulters each epoch,
+    and returns the trained model. pragmatiq finetune can't do these
+  ────────────────────────────────────────
+  §: 5
+  What: Choose the model on val, score test once, also report customers the
+    head never trained on
+  Why: Keeps test honest
+  ────────────────────────────────────────
+  §: 6
+  What: Platt calibration fitted on val, then predicted vs observed default
+    rate by score band on test
+  Why: The weighted loss and down-sampling distort probabilities, and pricing
+    or IFRS 9 provisioning needs a real probability of default
+  ────────────────────────────────────────
+  §: 7
+  What: Save to runs/credit_risk_heads/: the models, LoRA + head weights,
+    test_scores.parquet, results.json
+  Why:
+  ────────────────────────────────────────
+  §: 8
+  What: How to read the results, and next steps
+  Why:
+
+  Approach B takes about 30–60 minutes on the GPU. You can skip it by setting
+  RUN_LORA = False in the first code cell.
+
+  Status: notebook 05 is still embedding and 06 hasn't run yet. 06 reads 05's
+  outputs, so I'll run it when 05 finishes, then send you the val and test
+  results.

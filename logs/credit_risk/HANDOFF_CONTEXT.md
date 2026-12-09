@@ -3,7 +3,9 @@
 > **For a new Claude session:** read this file first, then `logs/credit_risk/RUN_RECORD.md`. Details:
 > `logs/credit_risk/intermediate/exploration_log.md` (every query and its output),
 > `logs/credit_risk/review_findings_raw.json` (the independent review),
-> `logs/credit_risk/05_outputs.txt` / `06_outputs.txt` (the notebooks as plain text).
+> `logs/credit_risk/05_outputs.txt` (05 as plain text; `06_outputs.txt` is written once the 06 run finishes),
+> `logs/credit_risk/intermediate/review_workflow/` (review script, journal and result). **Section 10 holds
+> operational notes and corrections from an independent check of this document. Read it before acting.**
 > Everything below is in the order it happened. "Status at handoff" is at the end.
 
 ## 0. Project, environment, conventions
@@ -38,7 +40,7 @@ exist here).
 - Delinquency lives in `events.parquet`: `source=transaction` rows with `days_delinquent`/`product_status`
   (product_snapshot, `changes_only`), and `source=communication` rows with `dpd_at_action` (collections).
   There is no `product_id`.
-- Data spans 2025-10-01 → about 2028-09-30 (36 months). About 40 defaulters per cut (about 0.5%).
+- Product-state (delinquency) rows span 2025-10-01 → 2028-09-30 (36 months). All events span 2025-06-19 → 2028-10-12. About 40 defaulters per cut (about 0.5%).
 - Profiles are a latest-value entity master (`as_of` 2028-10-13 for everyone). The end-state attributes
   separate defaulters, so they leak.
 - pragmatiq facts that shaped the design: `embed_users(cutoffs=)` has one cutoff per user; `truncate_record`
@@ -97,8 +99,10 @@ Lenses: temporal leakage, label semantics, API correctness. All 6 findings were 
 | 1 | 05 v1 | Stopped by me | The review found bugs 1–3 and 6 | Generator patched |
 | 2 | 05 v2 | Kernel died during embed (cut 1, 63%) | Tokenize ran single-process in the kernel and held memory; about 5k tqdm lines piled up; and (found later) the orphan kernel from run 1 | Tokenize in a subprocess (3 workers), `TQDM_DISABLE=1`, `del events; gc` |
 | 3 | 05 v3 | Kernel died during embed (cut 2) + `lmdb MDB_MAP_RESIZED` | **An orphan kernel (pid 7218) from a stopped earlier run** was still tokenizing into `tok_pit` in parallel, using 3.6 GB. `TaskStop` on the runner doesn't kill its kernel | Killed it, deleted `tok_pit`, and `run_notebook.py` now always calls `km.shutdown_kernel` |
-| 4 | 05 v4 + 06 v1 | **05 succeeded** (17:25). 06 LoRA stalled (GPU 0%, 111 GB re-read) | 06 `ShardDataset(cache_bytes=2 GiB)`, but the band5 shards decode to 1.84 + 1.40 GB. Shuffled LoRA batches evict and re-read shards every batch | 06 cache set to 4.5 GB (all shards = 3.54 GB) |
-| 5 | 06 v2 | **Running at handoff** (started 17:46) | — | — |
+| 4 | 05 v4 + 06 v1 (log `run_05_then_06_attempt3.log`) | **05 succeeded** (17:25). 06 LoRA stalled (GPU 0%, 111 GB re-read). I stopped it (TaskStop + kill of the kernel), so the log ends in `DeadKernelError`. **Not an OOM** | 06 `ShardDataset(cache_bytes=2 GiB)`, but the band5 shards decode to 1.84 + 1.40 GB. Shuffled LoRA batches evict and re-read shards every batch | 06 cache set to 4.5 GB (all shards = 3.54 GB) |
+| 5 | 06 v2 (log `run_06_attempt4.log`) | **Running at handoff** (started 17:46) | — | — |
+
+Runs #1–#3 have no saved runner logs.
 
 **Lessons for the next session:**
 - Never stop a notebook run with `TaskStop` alone. Also kill its `ipykernel_launcher` (check its cwd).
@@ -133,6 +137,103 @@ Lenses: temporal leakage, label semantics, API correctness. All 6 findings were 
   with a holdout of val/new customers and a freshly fitted tokenizer, then re-run 05 and 06 with `FM_RUN`
   pointing to it; (2) few positives, so always report the bootstrap ranges; (3) the kept demographics are
   end-state values.
-- **Next ideas:** monthly train cuts (9 cuts, more positives); LoRA tuning (rank 4/16, lr 3e-4, hidden
-  head); a second out-of-time check at a 2027-04 cut.
+- **Next ideas:** monthly train cuts **2026-04-01 … 2026-10-01 = 7 cuts** (earlier cuts break the 6-month-history
+  rule, and every train window must end ≤ 2027-10-01). LoRA tuning (rank 4/16, lr 3e-4, hidden head). A
+  2027-04-01 stability check is **not** out-of-time against the current train cuts (its window overlaps the
+  2026-07/10 train windows and the test window). Either train only on cuts whose window ends ≤ 2027-04-01 for
+  that check, or label it clearly as not out-of-time. (The 06 notebook's final markdown still says "9 cuts"
+  and suggests 2027-04 without this caveat. Fix the generator text.)
 - **Untouched from the survey:** stale README, duplicate root notebooks, venv not ignored.
+
+## 10. Operational notes and corrections (from an independent check of this document)
+
+**Live 06 run (started 17:46):** runner pid 9806, kernel pid 9812 (the child of 9806; cmdline has
+`-f /tmp/tmp*.json`). **Do NOT touch pid 2506: it is the user's VS Code Jupyter kernel.**
+- The live log is `/tmp/claude-1011/s/405217226457/scratchpad/run06.log`. The copies in `logs/` are stale.
+  The log shows no progress: cell output goes into the notebook only when the runner exits.
+- Watch it with `ps -p 9806,9812`, `nvidia-smi`, and files appearing in `runs/credit_risk_heads/`
+  (`lora_head.pt` after LoRA; then `sklearn_heads.joblib`, `mlp_heads.pt`, `test_scores.parquet`, `results.json`).
+- Success = the log ends `DONE 06_credit_risk_head_training.ipynb` and `results.json` exists.
+- nbclient times out any **single cell after 7,200 s**. The LoRA cell started about 17:56.
+- The runner rewrites `notebook/06` when it exits, so don't edit or regenerate it while it runs. To stop it,
+  kill **both** 9806 and 9812.
+
+**Time convention:** all timestamps are naive and treated as UTC. pragmatiq cutoffs are int µs:
+`int(pd.Timestamp(eval_ts).value // 1_000)`. Truncation keeps `ts < cutoff`. Label window =
+`[eval_ts, eval_ts + relativedelta(months=12))`. Cutoffs are `{user_id: µs}`, so one `embed_users` /
+`TruncatingCollator` call per cut.
+
+**File contents (the traps):**
+- `labels/default_12m_train.parquet` holds **train AND val** rows (filter on `split`).
+- `default_12m_test.parquet` = test rows + `customer_group`.
+- `labels/pragmatiq/default_12m_<cut>.parquet` = `{user_id, eval_ts, label}` for **all** eligible customers at
+  that cut, **including val** (and test for 2027-10-01). Remove val users before any `api.finetune` use.
+- `embeddings/{train,val,test}.parquet` = `user_id, eval_ts, label, split, embedding[192] float32,
+  customer_group`. Join on `(user_id, eval_ts)`, never on row order.
+- `split_manifest.json` leaves out the lifelong key that was dropped: **`kyc_last_review_date` WAS dropped** (asserted in
+  05 step 6). The kept lifelong keys are relationship_open_date, acc_cre_ts and relationship_close_date. The generator now writes
+  `leaky_lifelong_removed` (added 18:10). The executed 05 notebook and the current manifest predate this. 06 generator
+  markdown counts and next-ideas text were also corrected (18:10); the 06 notebook is patched after its run.
+
+**Exact 06 settings:**
+- LR: `C ∈ {0.001,0.003,0.01,0.03,0.1,1}`, balanced, StandardScaler.
+- GBDT grid: lr {0.03,0.1} × leaves {7,15} × min_samples_leaf {50,100}, 300 iters, l2 1.0, no early stopping.
+- MLP: 192-128-64-1, ReLU, dropout 0.3, AdamW lr 1e-3, wd 1e-3, batch 256, pos_weight = neg/pos, early stop on
+  val ROC-AUC with patience 15, 5 seeds averaged.
+- LoRA: rank 8, alpha 8, linear `ClassificationHead(192, 2)`, AdamW lr 1e-3, wd 0.01, grad clip 1.0, bf16
+  autocast, token budget 24,576, NEG_FRAC 0.25, CE weight for positives = (1−p)·0.25/p, max 6 epochs,
+  patience 2.
+- `RUN_LORA=False` in the generator skips approach B.
+- Shard cache: 06 = 4.5 GB. 05 keeps 2 GiB on purpose: `embed_users` reads in index order and doesn't thrash.
+  Don't raise 05 without checking RAM.
+
+**Reloading the saved models** (`runs/credit_risk_heads/`):
+- LoRA: `PragmaModel.from_pretrained("runs/fm_10k")`, freeze, `inject_lora(model, rank=8, alpha=8.0)`,
+  `model.load_state_dict(ck["lora"], strict=False)`, `ClassificationHead(192, 2).load_state_dict(ck["head"])`.
+  Score with `softmax(head(model.embed_users(batch)))[:,1]` through a `TruncatingCollator` at `eval_ts`.
+- MLP: rebuild the Sequential, load each state_dict from `mlp_heads.pt`, input =
+  `joblib["mlp_scaler"].transform(emb)`, and average the sigmoids.
+- PD = `joblib["platt"].predict_proba(logit(score))[:,1]` for the chosen model.
+- GBDT-both input = `hstack(embedding, hand features in hand_cols order)`.
+
+**Reading the numbers:**
+- 05 smoke CIs are **row** bootstrap; 06 CIs are **customer** bootstrap (wider and correct). Don't compare
+  them across notebooks.
+- Val drives tuning, model choice **and** Platt, so quote only test.
+- In the "not in head-train" test slice, 1,686 of 2,278 rows are val customers (used for selection and
+  calibration). Only `customer_group=="new"` (592 rows, 5 defaulters) is fully unseen by the head, and the backbone saw
+  everyone.
+- The 06 markdown says "about 150 default rows" and "about 50 val defaulters". The real counts are **95 train / 26 val**.
+
+**Re-running safely:**
+- If profiles, the leaky lists or the tokenizer changed, or a tokenize run crashed, first
+  `rm -rf data/credit_risk/tok_pit/{shards,user_index.lmdb,shard_manifest.json}`, because 05 step 7 skips
+  tokenizing when the manifest exists (`tok_pit/tokenizer/` is git-tracked and is recreated).
+- Check that no other kernel is running (`ps -ef | grep -E "ipykernel|run_notebook|tokenize"`), excluding pid 2506.
+- Run 05 and 06 one after the other, never at the same time.
+- Real times: tokenize about 380 s; embedding about 180–225 s per cut. 05 takes about 20+ min (its header says 10).
+
+**Re-pretrain how-to (clean out-of-time):**
+1. Build a pre-cut intake dir: events `ts < 2027-10-01`, lifelong `ts <` the cut, leaky attributes removed, and
+   a holdout of the val customers plus a share of the new customers.
+2. `pragmatiq tokenize <dir> --out data/tok_pre2710 --n-workers 3` (no `--tokenizer-dir`, so it FITS a new
+   tokenizer).
+3. `pragmatiq pretrain data/tok_pre2710 --name fm_pre2710 --model-size small` (same settings as
+   `runs/fm_10k/run.yaml`; see README).
+4. Edit `FM_RUN` in **both** `scripts/make_nb05_*.py` and `make_nb06_*.py`, regenerate the notebooks, delete the
+   tok_pit shards/lmdb/manifest, and re-run 05 then 06. Keep `INTAKE` at the full events, because the labels
+   need the post-cut windows.
+
+**Git state:**
+- Commit `04b5cef` (the user's) already tracks `data/credit_risk/intake_pit/`. Its `events.parquet` is a symlink
+  to an **absolute** `/home/somdip.sen/...` path and won't resolve on other machines. It also tracks
+  `tok_pit/tokenizer/`.
+- `data/` is NOT git-ignored, so stage explicit paths and never `git add -A` (the shards are about 450 MB).
+- Commit `6b0bbce` (mine, 18:06) holds notebook 05/06, scripts/, logs/credit_risk/ (including the small
+  customer-level parquet extracts in `intermediate/scratchpad/`, all through LFS) and the 2 corrected label
+  files. **The push failed: the machine has no GitHub credentials.** The user must `git push origin main` with
+  a PAT.
+
+**Review cross-reference:** `make_nb.py:<line>` in `review_findings_raw.json` = the 05 generator
+**before** the fixes, so its line numbers are stale. Not applied from the review: renaming the
+"customers not in head-train" slice label beyond the wording now used. Only the known-limit text was extended.

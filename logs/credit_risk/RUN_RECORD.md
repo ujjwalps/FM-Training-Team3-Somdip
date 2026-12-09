@@ -14,7 +14,7 @@ product reaches 90+ days past due, or is charged off. The backbone is `runs/fm_1
 | Labels + split + embeddings (notebook) | `notebook/05_credit_risk_labels_split.ipynb` |
 | Head training (notebook) | `notebook/06_credit_risk_head_training.ipynb` |
 | Notebook generators / runner / exporter | `scripts/make_nb05_*.py`, `scripts/make_nb06_*.py`, `scripts/run_notebook.py`, `scripts/export_notebook_outputs.py` |
-| Notebook outputs as plain text | `logs/credit_risk/05_outputs.txt`, `logs/credit_risk/06_outputs.txt` |
+| Notebook outputs as plain text | `logs/credit_risk/05_outputs.txt`; `06_outputs.txt` once the 06 run finishes |
 | Runner logs | `logs/credit_risk/run_*.log` |
 | Independent review findings (raw) | `logs/credit_risk/review_findings_raw.json` |
 | Data products | `data/credit_risk/` (`labels/`, `embeddings/`, `tok_pit/`, `intake_pit/`, `split_manifest.json`) |
@@ -70,6 +70,10 @@ Smoke LR on frozen embeddings (not the head): val ROC-AUC 0.808 (0.72–0.88); t
 _Filled in when the run finishes: see `logs/credit_risk/06_outputs.txt` and `runs/credit_risk_heads/results.json`._
 
 ## Reproduce
+Before re-running: if profiles, leaky lists or the tokenizer changed (or a tokenize run crashed), delete
+`data/credit_risk/tok_pit/{shards,user_index.lmdb,shard_manifest.json}` (05 skips tokenizing when the manifest exists).
+Make sure no other notebook kernel is running, and run 05 and 06 one after the other (15 GB RAM). 05 takes about 20+ min.
+See HANDOFF_CONTEXT.md section 10 for file contents, settings and how to reload the models.
 ```bash
 source .FM_pretraining/bin/activate
 python scripts/make_nb05_credit_risk_labels_split.py notebook/05_credit_risk_labels_split.ipynb

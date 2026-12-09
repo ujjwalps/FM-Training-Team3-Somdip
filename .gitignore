@@ -11,3 +11,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .vscode
+
+# credit-risk tokenized shards: large, rebuilt by notebook/05 step 7 (tok_pit/tokenizer/ stays tracked)
+data/credit_risk/tok_pit/shards/
+data/credit_risk/tok_pit/user_index.lmdb/
+data/credit_risk/tok_pit/shard_manifest.json
