@@ -8,3 +8,4 @@
 [exp2] epoch 3: 935 rows, 15 optimiser steps, mean loss/row 1.288, max |lora_B| 0.111, train 47s
 [exp2] epoch 3 val AUC 0.731  unique scores 2754  score std 0.9525  (70s)
 [exp2] epoch 4: 935 rows, 15 optimiser steps, mean loss/row 1.241, max |lora_B| 0.148, train 48s
+[exp2] epoch 4 val AUC 0.778  unique scores 2753  score std 1.2561  (69s)

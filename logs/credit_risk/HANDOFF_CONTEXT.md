@@ -267,7 +267,7 @@ and the results. All are local; **nothing is pushed** (no credentials on this ma
   `code_review/` (the read-only code-reading workflow).
 - Debug ground rules: one GPU job at a time (15 GB RAM, one A10G); experiments on one cut (2026-10-01) and
   subsets first; never touch pid 2506 (the user's VS Code kernel).
-- 19:00–19:05: **pipeline-validation notebook run** (user request) by a background agent on a copy:
+- About 18:45–18:50: **pipeline-validation notebook run** (user request) by a background agent on a copy:
   `notebook/foundation_model_data_pipeline_validation_tok_pit.ipynb` (the original is untouched). Result **44 PASS / 0 WARN /
   0 FAIL / 3 SKIPPED**. The skips are all expected: there is no per-event "encoded" output, so the cross-check needs both.
   The notebook sample is capped at 2,371 users (shorter-history bands 0–4). A full pyarrow pass over all 9,585 users found

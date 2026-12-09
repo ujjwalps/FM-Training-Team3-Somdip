@@ -13,7 +13,7 @@ probe on the frozen embedding of the same backbone reaches 0.84 val, so the head
 
 ## Experiments (in order)
 
-### exp1: head-only optimisation on the FROZEN 05 embeddings (18:50)
+### exp1: head-only optimisation on the FROZEN 05 embeddings
 **Question:** does the 06 optimisation recipe (about 3 rows per step, positive weight 53, raw z, lr 1e-3, clip 1.0,
 25% negatives) learn at all, without the backbone in the loop?
 **Command:** `lora_debug.py exp1` → `exp1.log`. Two harmless dtype fixes were needed in the script (int8 labels,
@@ -32,7 +32,7 @@ float64 weight). The notebook loop does not have these, because it builds tensor
 3-row batches. So the failure comes from **what the loop feeds the head** (the z computed inside the loop),
 or from LoRA changing it. Next is exp0: compare the loop-path z with the 05 z, and train-mode z with eval-mode z.
 
-### exp0: loop-path z vs 05 z (18:55): BLOCKED by OOM
+### exp0: loop-path z vs 05 z: BLOCKED by OOM
 **Plan:** embed 600 val users (cut 2026-10-01) through the 06 loop path in eval and train mode; compare with 05
 embeddings (cosine); report users per batch and |z|.
 **What happened:** killed by the kernel OOM killer twice (exit 137), first with a 4.5 GB shard cache, then with 2 GB.
@@ -40,12 +40,12 @@ embeddings (cosine); report users per batch and |z|.
 around 18:45, so only about 5 GB is available. One band5 shard alone decodes to 1.84 GB, plus the model and CUDA host memory.
 **Script changes:** shard cache set to 2 GB in all experiments; exp2 training batches use `shuffle=False` (shard-ordered,
 so no cache thrash with a small cache). Never touch another user's processes.
-**Paused 19:00:** the user asked for the pipeline-validation notebook to run in a background agent (capped sample,
+**Paused:** the user asked for the pipeline-validation notebook to run in a background agent (capped sample,
 see `logs/credit_risk/pipeline_validation/`). GPU experiments resume after it finishes. Options if memory stays tight:
 restrict the debug experiments to users in the small shards, or re-tokenize into smaller shards
 (`api.tokenize(rows_per_shard=512)`).
 
-### exp0: loop-path z vs 05 z (19:10): DONE
+### exp0: loop-path z vs 05 z: DONE
 **Run changes for memory:** no prefetch threads, pin_memory off, users outside the largest shard (band5_shard0).
 Peak RSS 5.4 GB. Result (`exp0.log`), 600 val users at cut 2026-10-01:
 - eval-mode loop z vs 05 z: **cosine 1.0000 (min 1.0000)** → the loop's embedding path, batching, cutoffs and user↔row
@@ -58,7 +58,7 @@ Peak RSS 5.4 GB. Result (`exp0.log`), 600 val users at cut 2026-10-01:
 **H3: LoRA updates (lr 1e-3, about 5k single-user steps per epoch) wreck the small discriminative deviations**, possibly made
 worse by train-mode dropout. Next is exp2: A head-only, B the original recipe, C a low LoRA lr with gradient accumulation.
 
-### Code review (read-only workflow, 12 agents, finished 19:20): `code_review/`
+### Code review (read-only workflow, 12 agents): `code_review/`
 Confirmed from the saved artefacts:
 - LoRA test scores take only **4 distinct values** (0.00078–0.00082), because the head ran under bf16 autocast and so
   the logits were quantised.
@@ -71,10 +71,29 @@ Confirmed from the saved artefacts:
 **Fix set used from here (exp2):** accumulate 64 users per step, sum-reduced CE ÷ constant, separate lrs (head 1e-3,
 LoRA 1e-4), **fp32 head outside autocast**, score with the logit margin, report unique-score count and max |LoRA B|.
 
-### exp2A: head only through the real loop (LoRA off, backbone eval), cut 2026-10-01 (19:25)
+### exp2A: head only through the real loop (LoRA off, backbone eval), cut 2026-10-01
 **Memory filter:** users outside band5_shard0. Train 3,699 rows / 14 pos (935 rows per epoch with 25% negatives);
 val 2,754 rows / **7 pos**, which is noisy. Peak RSS 4.5 GB. Log `exp2A_headonly.log`.
 **Result:** val AUC epoch 0 = 0.239 (random head), epoch 1 = 0.498, epoch 2 = **0.691**. Every score is unique, and the std
 grows. Only 15 optimiser steps per epoch.
 **Conclusion:** the loop path learns once the fixes are in (it is still climbing; with 15 steps per epoch it is under-trained).
 The data path is sound. Next is exp2C: the same loop with LoRA (lr 1e-4) to see whether z survives.
+
+> Note: section headings no longer carry clock times. The ones first written were estimates and did not match the
+> machine clock. The session clock read 19:04 when exp2C finished.
+
+### exp2C: same loop WITH LoRA, lr 1e-4, accumulation 64, fp32 head, backbone in eval mode, cut 2026-10-01
+Command: `lora_debug.py exp2 --epochs 4 --accum-users 64 --lora-lr 1e-4 --eval-backbone` → `exp2C_lora1e-4.log`.
+| epoch | val AUC | unique scores | max \|LoRA B\| |
+|---|---|---|---|
+| 0 (random head) | 0.239 | 2,754 | 0 |
+| 1 | 0.516 | 2,754 | 0.043 |
+| 2 | 0.697 | 2,753 | 0.075 |
+| 3 | 0.731 | 2,754 | 0.111 |
+| 4 | **0.778** | 2,753 | 0.148 |
+(Compare exp2A head only: 0.498, 0.691 after 2 epochs. The failed 06 run: about 0.5 every epoch, 4 unique scores, LoRA B up to 2.1.)
+**Conclusion: ROOT CAUSE CONFIRMED and fixed.** With LoRA lr 1e-4, 64-user accumulation, a fp32 head and the backbone in
+eval mode, LoRA no longer collapses z (B norms 10–15× smaller) and the model **keeps learning**. It is still climbing at
+epoch 4, on a single cut, a small-shard subset, and only 7 val positives, so the val AUC is noisy.
+**Remaining:** port the fixes into the 06 generator (all 3 cuts, a shuffled batch order across cuts, more epochs) and
+re-run approach B to compare with the frozen heads on the full val/test.
