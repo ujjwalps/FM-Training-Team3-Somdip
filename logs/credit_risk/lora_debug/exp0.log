@@ -1,0 +1,5 @@
+[exp0] eval-mode loop z vs 05 embeddings (600 val users, cut 2026-10-01): cos mean 1.0000 min 1.0000  (15s)
+[exp0] train-mode z vs eval-mode z: cos mean 0.9735 min 0.9452
+[exp0] users per batch at budget 24576: mean 1.2 median 1 min 1 max 14 (n batches 510)
+[exp0] |z| (05 embeddings): mean 15.33 std 0.01; per-dim std mean 0.454, per-dim |mean| mean 0.805
+[exp0] positives in this 600 sample: 2

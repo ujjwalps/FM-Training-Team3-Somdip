@@ -1,0 +1,57 @@
+manifest n_users=9585 n_shards=7 total_events=29828446 total_tokens=273776565
+tokenizer vocab_size=3556; manifest has vocab_size: False
+tokenizer.hash == manifest tokenizer_hash: True
+
+file | rows | row_groups | size_MB
+band0_shard00000.parquet | 4 | 1 | 0.01
+band1_shard00000.parquet | 19 | 1 | 0.02
+band2_shard00000.parquet | 110 | 1 | 0.21
+band3_shard00000.parquet | 563 | 1 | 3.63
+band4_shard00000.parquet | 1675 | 1 | 38.57
+band5_shard00000.parquet | 4096 | 1 | 236.69
+band5_shard00001.parquet | 3118 | 1 | 181.24
+files=7 (manifest n_shards=7); distinct schemas=1
+sum rows=9585; manifest n_users=9585; match=True
+
+per-file token stats (one column at a time)
+  band0_shard00000.parquet key_ids: n=226 min=8 max=138
+  band0_shard00000.parquet value_ids: n=226 min=212 max=3555
+  band0_shard00000.parquet prof_key_ids: n=36 min=5 max=120
+  band0_shard00000.parquet prof_value_ids: n=36 min=139 max=3115
+  band1_shard00000.parquet key_ids: n=3546 min=8 max=138
+  band1_shard00000.parquet value_ids: n=3546 min=212 max=3555
+  band1_shard00000.parquet prof_key_ids: n=182 min=5 max=120
+  band1_shard00000.parquet prof_value_ids: n=182 min=139 max=3127
+  band2_shard00000.parquet key_ids: n=108162 min=6 max=138
+  band2_shard00000.parquet value_ids: n=108162 min=146 max=3555
+  band2_shard00000.parquet prof_key_ids: n=1001 min=5 max=120
+  band2_shard00000.parquet prof_value_ids: n=1001 min=139 max=3138
+  band3_shard00000.parquet key_ids: n=1780234 min=6 max=138
+  band3_shard00000.parquet value_ids: n=1780234 min=149 max=3555
+  band3_shard00000.parquet prof_key_ids: n=4796 min=5 max=120
+  band3_shard00000.parquet prof_value_ids: n=4796 min=139 max=3140
+  band4_shard00000.parquet key_ids: n=21436447 min=6 max=138
+  band4_shard00000.parquet value_ids: n=21436447 min=141 max=3555
+  band4_shard00000.parquet prof_key_ids: n=14094 min=5 max=120
+  band4_shard00000.parquet prof_value_ids: n=14094 min=139 max=3142
+band5_shard00000.parquet: MemAvailable 5542 MB, proceeding
+  band5_shard00000.parquet key_ids: n=142237448 min=6 max=138
+  band5_shard00000.parquet value_ids: n=142237448 min=141 max=3555
+  band5_shard00000.parquet prof_key_ids: n=35512 min=5 max=120
+  band5_shard00000.parquet prof_value_ids: n=35512 min=139 max=3142
+band5_shard00001.parquet: MemAvailable 5365 MB, proceeding
+  band5_shard00001.parquet key_ids: n=108210502 min=6 max=138
+  band5_shard00001.parquet value_ids: n=108210502 min=141 max=3555
+  band5_shard00001.parquet prof_key_ids: n=27066 min=5 max=120
+  band5_shard00001.parquet prof_value_ids: n=27066 min=139 max=3142
+
+TOKEN COLUMN TOTALS (files covered: 7 of 7)
+key_ids: n=273776565 min=6 max=138 < vocab_size 3556: True; [PAD]=0 [MASK]=0 [UNK]=0 (0.0000%)
+value_ids: n=273776565 min=141 max=3555 < vocab_size 3556: True; [PAD]=0 [MASK]=0 [UNK]=0 (0.0000%)
+prof_key_ids: n=82687 min=5 max=120 < vocab_size 3556: True; [PAD]=0 [MASK]=0 [UNK]=0 (0.0000%)
+prof_value_ids: n=82687 min=139 max=3142 < vocab_size 3556: True; [PAD]=0 [MASK]=0 [UNK]=0 (0.0000%)
+event_ts: n=29828446 raw 1750322901093496..1854981370808081 -> 2025-06-19 08:48:21.093496+00:00 .. 2028-10-12 16:36:10.808081+00:00; negative (sentinel) values=0
+prof_ts: n=82687 raw -1..1853712000000000 -> 1969-12-31 23:59:59+00:00 .. 2028-09-28 00:00:00+00:00; negative (sentinel) values=63148
+total key tokens=273776565 (manifest total_tokens=273776565); total events=29828446 (manifest total_events=29828446)
+user_id: 9585 read, 9585 unique, duplicates=0
+skipped files: none

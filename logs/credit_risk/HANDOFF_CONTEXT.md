@@ -258,3 +258,17 @@ re-run 05/06 to see whether the embedding gap to the baseline holds without leak
 **Git (final):** commits 04b5cef (user's), 6b0bbce, d9d6816, plus the final commit with runs/credit_risk_heads/, the 06 outputs
 and the results. All are local; **nothing is pushed** (no credentials on this machine). The user runs `git push origin main` with a PAT.
 `runs/` is git-ignored, so `runs/credit_risk_heads/` was added with `git add -f`.
+
+## 12. After the 06 run (18:35 onwards)
+- 18:35: results reported to the user (section 11). Push still pending on the user's side (needs a PAT).
+- 18:40: **the user asked to debug LoRA (approach B).** Everything is logged in `logs/credit_risk/lora_debug/`:
+  `LOG.md` (each experiment: hypothesis → command → result → conclusion, in order), `lora_debug.py` (the
+  experiment script, run from the repo root with `.FM_pretraining/bin/python`), `exp_*.log` (raw outputs), and
+  `code_review/` (the read-only code-reading workflow).
+- Debug ground rules: one GPU job at a time (15 GB RAM, one A10G); experiments on one cut (2026-10-01) and
+  subsets first; never touch pid 2506 (the user's VS Code kernel).
+- 19:00–19:05: **pipeline-validation notebook run** (user request) by a background agent on a copy:
+  `notebook/foundation_model_data_pipeline_validation_tok_pit.ipynb` (the original is untouched). Result **44 PASS / 0 WARN /
+  0 FAIL / 3 SKIPPED**. The skips are all expected: there is no per-event "encoded" output, so the cross-check needs both.
+  The notebook sample is capped at 2,371 users (shorter-history bands 0–4). A full pyarrow pass over all 9,585 users found
+  token ids in range, no PAD/MASK/UNK, and totals equal to the manifest. Details: `logs/credit_risk/pipeline_validation/README.md`.

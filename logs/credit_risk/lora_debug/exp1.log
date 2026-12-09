@@ -1,0 +1,6 @@
+[exp1] reference sklearn LR (C=0.001, balanced, scaled): val AUC 0.841
+[exp1] 06 recipe (tiny batch, raw z)                bs=3    scaled=False lr=0.001  val AUC by epoch: 0.791 0.812 0.840 0.828 0.838
+[exp1] tiny batch, standardised z                   bs=3    scaled=True  lr=0.001  val AUC by epoch: 0.782 0.712 0.769 0.808 0.761
+[exp1] batch 64, raw z                              bs=64   scaled=False lr=0.001  val AUC by epoch: 0.843 0.836 0.832 0.836 0.837
+[exp1] batch 64, standardised z                     bs=64   scaled=True  lr=0.001  val AUC by epoch: 0.792 0.822 0.838 0.820 0.833
+[exp1] tiny batch, raw z, lr 1e-4                   bs=3    scaled=False lr=0.0001 val AUC by epoch: 0.793 0.837 0.839 0.837 0.837
