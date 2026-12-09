@@ -1,6 +1,5 @@
 # data never goes to git: source tables, intake outputs, tokens, embeddings
-data/
-*.parquet
+
 *.arrows
 intake_out*/
 _work/
