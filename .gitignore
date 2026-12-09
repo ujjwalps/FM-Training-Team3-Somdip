@@ -1,7 +1,6 @@
 # data never goes to git: source tables, intake outputs, tokens, embeddings
 
 *.arrows
-_work/
 
 # environments and caches
 .venv/

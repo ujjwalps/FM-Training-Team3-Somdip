@@ -350,7 +350,8 @@ in `logs/credit_risk/lora_debug/` (LOG.md) traced it to three causes and checked
 
 Batches from the 3 train cuts are **interleaved in random order**, so one optimiser step mixes cuts. To fit
 the shared 15 GB machine, an epoch walks the token shards **one at a time** (random order), so only one large
-shard is decoded in memory at once (a first try that cached every shard was killed for lack of memory). The log
+shard is decoded in memory at once. The shard is read in small batches: pragmatiq's whole-file read peaks at
+about 7 GB for the largest shard, and two earlier tries of this cell were killed for lack of memory. The log
 prints the number of distinct val scores and max ‖LoRA B‖ each epoch, so a collapse like run 1 is visible at once.
 On a 1-cut debug subset this recipe climbed 0.52 → 0.70 → 0.73 → 0.78 val AUC over 4 epochs.
 """)
@@ -361,6 +362,9 @@ from pragmatiq.data.dataset import DynamicBatchSampler, ShardDataLoader, ShardDa
 from pragmatiq.models.heads import ClassificationHead
 from pragmatiq.models.lora import inject_lora, lora_parameters, mark_only_lora_trainable
 from pragmatiq.models.pragmatiq import PragmaModel
+import gc
+import pyarrow as pa
+import pyarrow.parquet as pq
 import torch.nn.functional as F
 
 TOKEN_BUDGET = 24_576       # the pretraining budget: fits the A10G with backward through the backbone
@@ -395,6 +399,27 @@ def by_shard(users):
             out.setdefault(SHARD_OF[u], set()).add(u)
     return out
 
+# Host memory. pragmatiq reads a whole shard with pq.read_table: for the 1.75 GB band-5 shard that peaks at about
+# 7 GB (pyarrow's mimalloc pool keeps the decode scratch) and it loads the next shard before evicting the last.
+# On this shared 15 GB machine that got the kernel OOM-killed twice. This reader is byte-identical (checked) but
+# reads in 512-row batches with the system allocator (peak about 2.5 GB) and holds ONE shard at a time.
+pa.set_memory_pool(pa.system_memory_pool())
+
+def drop_cache(ds):
+    ds._cache.clear(); ds._cached_bytes = 0
+    gc.collect(); pa.default_memory_pool().release_unused()
+
+class LowMemShardDataset(ShardDataset):
+    def _shard_table(self, band, shard):
+        key = (band, shard)
+        if key in self._cache:
+            return self._cache[key]
+        drop_cache(self)
+        pf = pq.ParquetFile(self.dir / "shards" / f"band{band}_shard{shard:05d}.parquet")
+        table = pa.Table.from_batches(list(pf.iter_batches(batch_size=512, use_threads=False)), schema=pf.schema_arrow)
+        self._cache[key] = table; self._cached_bytes = int(table.nbytes)
+        return table
+
 def lora_scores(model, head, ds, d):
     # score every (user, eval_ts) row in d; returns fp32 P(default) aligned to d's rows.
     # Shard-major order: each large shard is decoded once per call, not once per cut.
@@ -402,6 +427,7 @@ def lora_scores(model, head, ds, d):
     per_cut = {cut: by_shard(set(d.filter(pl.col("eval_ts") == cut)["user_id"]))
                for cut in d["eval_ts"].unique().sort().to_list()}
     for g in sorted({g for groups in per_cut.values() for g in groups}):
+        drop_cache(ds)
         for cut, groups in per_cut.items():
             if g not in groups:
                 continue
@@ -419,11 +445,9 @@ def lora_b_norm(model):
 
 if RUN_LORA:
     torch.manual_seed(SEED)
-    # Memory: the two band-5 shards decode to 1.84 GB and 1.40 GB. The sampler shuffles users across both, which
-    # with a small cache re-reads a shard on almost every batch, and caching both (about 3.5 GB) got the kernel
-    # killed on this shared 15 GB machine. So we walk the data ONE SHARD AT A TIME (random shard order each epoch,
-    # cuts mixed inside a shard) and cache only the largest shard plus the small ones.
-    ds = ShardDataset(CR / "tok_pit", cache_bytes=int(2.3e9))
+    # The sampler would shuffle users across the two big band-5 shards, so we walk the data ONE SHARD AT A TIME
+    # (random shard order each epoch, cuts mixed inside a shard) and keep one decoded shard in memory.
+    ds = LowMemShardDataset(CR / "tok_pit")
     SHARD_OF = {u: ((m := ds.index.meta(u)).band, m.shard) for u in ds.index.order}
     model = PragmaModel.from_pretrained(FM_RUN, device=DEVICE)
     for p in model.parameters():
@@ -462,6 +486,7 @@ if RUN_LORA:
         def epoch_batches():
             for gi in rng.permutation(len(shards)):          # random shard order, cuts mixed inside a shard
                 g = shards[gi]
+                drop_cache(ds)
                 loaders = [(c, iter(batches(ds, picked[c][g], c, shuffle=True, epoch=epoch, prefetch=0)))
                            for c in cuts if g in picked[c]]
                 yield from interleave(loaders, rng)
