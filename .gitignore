@@ -2,8 +2,6 @@
 
 *.arrows
 _work/
-intake_work_*/
-runs/
 
 # environments and caches
 .venv/

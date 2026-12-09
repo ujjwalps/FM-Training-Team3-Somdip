@@ -62,7 +62,7 @@ OUT = ROOT / "runs/credit_risk_heads"
 OUT.mkdir(parents=True, exist_ok=True)
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 SEED = 0
-RUN_LORA = True          # approach B takes about 30-60 min on the A10G; set False to skip
+RUN_LORA = True          # approach B takes about 40-80 min on the A10G; set False to skip
 
 split_manifest = json.loads((CR / "split_manifest.json").read_text())
 print(json.dumps({k: split_manifest[k] for k in ("train_cuts", "test_cut", "counts")}, indent=1))
@@ -335,6 +335,24 @@ ourselves for four reasons:
 Each epoch: for each train cut, all defaulters plus a fresh random **25% of non-defaulters**. That makes
 epochs about 4× faster, and a new sample each epoch means every non-defaulter is still seen. History is cut at
 the cut date by pragmatiq's `TruncatingCollator`, as in notebook 05.
+
+**Training recipe, and why (fixes from the first run).** The first version of this cell trained LoRA at lr 1e-3
+with one optimiser step per batch, and scored test at ROC-AUC 0.42 (val about 0.5 every epoch). The debug runs
+in `logs/credit_risk/lora_debug/` (LOG.md) traced it to three causes and checked the fix:
+
+| problem in run 1 | cause | fix here |
+|---|---|---|
+| about 5k optimiser steps per epoch, each on **1 user** | `DynamicBatchSampler` budgets tokens on the *full* history, not the truncated one, so 96% of batches hold one user | **accumulate gradients over about 64 users** per optimiser step |
+| LoRA weights grew large (max ‖B‖ about 2.1) and flattened the embedding | lr 1e-3 on single-user, high-weight steps | **LoRA lr 1e-4**, head lr 1e-3 (two AdamW groups, no weight decay on LoRA) |
+| only 4 distinct val scores | the head ran inside bf16 autocast, so scores were rounded to a few values | **head in fp32** outside autocast; scores are fp32 softmax |
+| class weight had no effect on 1-user batches | mean-reduced weighted CE divides the weight back out | **sum-reduced** weighted CE ÷ users per step |
+| dropout noise on a tiny signal | backbone in train mode | **backbone in eval mode** (LoRA still trains, there is just no dropout) |
+
+Batches from the 3 train cuts are **interleaved in random order**, so one optimiser step mixes cuts. To fit
+the shared 15 GB machine, an epoch walks the token shards **one at a time** (random order), so only one large
+shard is decoded in memory at once (a first try that cached every shard was killed for lack of memory). The log
+prints the number of distinct val scores and max ‖LoRA B‖ each epoch, so a collapse like run 1 is visible at once.
+On a 1-cut debug subset this recipe climbed 0.52 → 0.70 → 0.73 → 0.78 val AUC over 4 epochs.
 """)
 
 code(r"""
@@ -343,73 +361,131 @@ from pragmatiq.data.dataset import DynamicBatchSampler, ShardDataLoader, ShardDa
 from pragmatiq.models.heads import ClassificationHead
 from pragmatiq.models.lora import inject_lora, lora_parameters, mark_only_lora_trainable
 from pragmatiq.models.pragmatiq import PragmaModel
+import torch.nn.functional as F
 
 TOKEN_BUDGET = 24_576       # the pretraining budget: fits the A10G with backward through the backbone
-NEG_FRAC, MAX_EPOCHS, PATIENCE, LORA_LR = 0.25, 6, 2, 1e-3
+NEG_FRAC, MAX_EPOCHS, PATIENCE = 0.25, 8, 3
+HEAD_LR, LORA_LR, ACC_USERS = 1e-3, 1e-4, 64   # see the table above for why
 cut_us = lambda t: int(pd.Timestamp(t).value // 1_000)
+AC = lambda: torch.autocast("cuda", dtype=torch.bfloat16, enabled=DEVICE == "cuda")
 
-def batches(ds, users, cut, shuffle, epoch):
+def batches(ds, users, cut, shuffle, epoch, prefetch=2):
     pos_of = {u: i for i, u in enumerate(ds.index.order)}
     sampler = DynamicBatchSampler(ds.index, token_budget=TOKEN_BUDGET, shuffle=shuffle, seed=SEED,
                                   subset=sorted(pos_of[u] for u in users if u in pos_of))
     sampler.set_epoch(epoch)
     coll = TruncatingCollator({u: cut_us(cut) for u in users}, max_events=ds.max_events)
-    return ShardDataLoader(ds, sampler, collator=coll, prefetch=2, pin_memory=DEVICE == "cuda")
+    return ShardDataLoader(ds, sampler, collator=coll, prefetch=prefetch, pin_memory=False)
+
+def interleave(iters, rng):
+    # draw the next batch from a randomly chosen cut until every cut is used up
+    iters = list(iters)
+    while iters:
+        i = int(rng.integers(len(iters)))
+        try:
+            yield next(iters[i][1]), iters[i][0]
+        except StopIteration:
+            iters.pop(i)
+
+def by_shard(users):
+    # split users by the shard that stores them, so only one big shard has to sit in memory at a time
+    out = {}
+    for u in users:
+        if u in SHARD_OF:
+            out.setdefault(SHARD_OF[u], set()).add(u)
+    return out
 
 def lora_scores(model, head, ds, d):
-    # score every (user, eval_ts) row in d; returns probs aligned to d's rows
+    # score every (user, eval_ts) row in d; returns fp32 P(default) aligned to d's rows.
+    # Shard-major order: each large shard is decoded once per call, not once per cut.
     model.eval(); head.eval(); out = {}
-    for cut in d["eval_ts"].unique().sort().to_list():
-        users = set(d.filter(pl.col("eval_ts") == cut)["user_id"])
-        for b in batches(ds, users, cut, shuffle=False, epoch=0):
-            b = b.to(DEVICE)
-            with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16, enabled=DEVICE == "cuda"):
-                p = torch.softmax(head(model.embed_users(b)).float(), -1)[:, 1].cpu().numpy()
-            out.update({(u, cut): float(pi) for u, pi in zip(b.user_ids, p)})
+    per_cut = {cut: by_shard(set(d.filter(pl.col("eval_ts") == cut)["user_id"]))
+               for cut in d["eval_ts"].unique().sort().to_list()}
+    for g in sorted({g for groups in per_cut.values() for g in groups}):
+        for cut, groups in per_cut.items():
+            if g not in groups:
+                continue
+            for b in batches(ds, groups[g], cut, shuffle=False, epoch=0, prefetch=0):
+                b = b.to(DEVICE)
+                with torch.no_grad():
+                    with AC():
+                        z = model.embed_users(b)
+                    p = torch.softmax(head(z.float()), -1)[:, 1].double().cpu().numpy()   # fp32 head
+                out.update({(u, cut): float(pi) for u, pi in zip(b.user_ids, p)})
     return np.array([out[(u, t)] for u, t in zip(d["user_id"], d["eval_ts"])])
+
+def lora_b_norm(model):
+    return max([q.norm().item() for n_, q in model.named_parameters() if "lora_b" in n_.lower()] or [0.0])
 
 if RUN_LORA:
     torch.manual_seed(SEED)
-    # Keep ALL shards decoded in memory (about 3.5 GB here). LoRA shuffles users across shards, so a smaller
-    # cache evicts and re-reads a 1-2 GB shard on almost every batch (GPU idle, epochs take hours).
-    ds = ShardDataset(CR / "tok_pit", cache_bytes=int(4.5e9))
+    # Memory: the two band-5 shards decode to 1.84 GB and 1.40 GB. The sampler shuffles users across both, which
+    # with a small cache re-reads a shard on almost every batch, and caching both (about 3.5 GB) got the kernel
+    # killed on this shared 15 GB machine. So we walk the data ONE SHARD AT A TIME (random shard order each epoch,
+    # cuts mixed inside a shard) and cache only the largest shard plus the small ones.
+    ds = ShardDataset(CR / "tok_pit", cache_bytes=int(2.3e9))
+    SHARD_OF = {u: ((m := ds.index.meta(u)).band, m.shard) for u in ds.index.order}
     model = PragmaModel.from_pretrained(FM_RUN, device=DEVICE)
     for p in model.parameters():
         p.requires_grad_(False)
     n_adapted = inject_lora(model, rank=8, alpha=8.0)
     mark_only_lora_trainable(model)
     model.to(DEVICE)
-    head = ClassificationHead(model.config.dim, n_classes=2).to(DEVICE)
-    params = [p for p in model.parameters() if p.requires_grad] + list(head.parameters())
+    head = ClassificationHead(model.config.dim, n_classes=2).to(DEVICE).float()
+    lora_ps = [p for p in model.parameters() if p.requires_grad]
+    params = lora_ps + list(head.parameters())
     print(f"LoRA adapters: {n_adapted} layers, trainable params: {sum(p.numel() for p in params):,}")
-    opt = torch.optim.AdamW(params, lr=LORA_LR, weight_decay=0.01)
+    opt = torch.optim.AdamW([{"params": list(head.parameters()), "lr": HEAD_LR, "weight_decay": 0.01},
+                             {"params": lora_ps, "lr": LORA_LR, "weight_decay": 0.0}])
     tr = data["train"]
     pos_rate = tr["label"].mean()
     # weight positives so they balance the down-sampled negatives
     w_pos = (1 - pos_rate) * NEG_FRAC / pos_rate
-    class_w = torch.tensor([1.0, w_pos], device=DEVICE)
-    print(f"positive class weight {w_pos:.1f}")
+    class_w = torch.tensor([1.0, w_pos], device=DEVICE, dtype=torch.float32)
+    print(f"positive class weight {w_pos:.1f}, {ACC_USERS} users per optimiser step")
     rng = np.random.default_rng(SEED)
+    cuts = tr["eval_ts"].unique().sort().to_list()
+    p_val = lora_scores(model, head, ds, data["val"])
+    print(f"epoch 0 (untrained head): val ROC-AUC {roc_auc_score(Y['val'], p_val):.3f}, "
+          f"{len(np.unique(p_val)):,} distinct scores")
     best_auc, best_state, waited, hist = -1.0, None, 0, []
     for epoch in range(MAX_EPOCHS):
-        t0 = time.time(); model.train(); head.train(); n_seen = 0
-        for cut in tr["eval_ts"].unique().sort().to_list():
+        t0 = time.time(); model.eval(); head.train()   # LoRA still learns; eval only turns dropout off
+        lab, picked = {}, {}
+        for cut in cuts:
             dc = tr.filter(pl.col("eval_ts") == cut)
             neg = dc.filter(pl.col("label") == 0)["user_id"].to_numpy()
-            users = set(dc.filter(pl.col("label") == 1)["user_id"]) | set(rng.choice(neg, int(NEG_FRAC * len(neg)), replace=False))
-            lab = dict(zip(dc["user_id"], dc["label"]))
-            for b in batches(ds, users, cut, shuffle=True, epoch=epoch):
-                b = b.to(DEVICE, non_blocking=True)
-                y = torch.tensor([lab[u] for u in b.user_ids], device=DEVICE)
-                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=DEVICE == "cuda"):
-                    logits = head(model.embed_users(b))
-                loss = torch.nn.functional.cross_entropy(logits.float(), y, weight=class_w)
-                opt.zero_grad(set_to_none=True); loss.backward()
-                torch.nn.utils.clip_grad_norm_(params, 1.0); opt.step()
-                n_seen += len(b.user_ids)
+            picked[cut] = by_shard(set(dc.filter(pl.col("label") == 1)["user_id"])
+                                   | set(rng.choice(neg, int(NEG_FRAC * len(neg)), replace=False)))
+            lab.update({(u, cut): int(l) for u, l in zip(dc["user_id"], dc["label"])})
+        shards = sorted({g for c in cuts for g in picked[c]})
+        def epoch_batches():
+            for gi in rng.permutation(len(shards)):          # random shard order, cuts mixed inside a shard
+                g = shards[gi]
+                loaders = [(c, iter(batches(ds, picked[c][g], c, shuffle=True, epoch=epoch, prefetch=0)))
+                           for c in cuts if g in picked[c]]
+                yield from interleave(loaders, rng)
+        n_seen, n_steps, acc, loss_sum = 0, 0, 0, 0.0
+        opt.zero_grad(set_to_none=True)
+        for b, cut in epoch_batches():
+            b = b.to(DEVICE)
+            y = torch.tensor([lab[(u, cut)] for u in b.user_ids], device=DEVICE, dtype=torch.long)
+            with AC():
+                z = model.embed_users(b)
+            loss = F.cross_entropy(head(z.float()), y, weight=class_w, reduction="sum")
+            (loss / ACC_USERS).backward()
+            loss_sum += loss.item(); acc += len(b.user_ids); n_seen += len(b.user_ids)
+            if acc >= ACC_USERS:
+                torch.nn.utils.clip_grad_norm_(params, 1.0); opt.step(); opt.zero_grad(set_to_none=True)
+                acc = 0; n_steps += 1
+        if acc:
+            torch.nn.utils.clip_grad_norm_(params, 1.0); opt.step(); opt.zero_grad(set_to_none=True); n_steps += 1
+        t_train = time.time() - t0
         p_val = lora_scores(model, head, ds, data["val"])
         auc = roc_auc_score(Y["val"], p_val); hist.append(auc)
-        print(f"epoch {epoch + 1}: {n_seen:,} train rows, val ROC-AUC {auc:.3f}, {time.time() - t0:.0f}s")
+        print(f"epoch {epoch + 1}: {n_seen:,} train rows, {n_steps} optimiser steps, loss/row {loss_sum / n_seen:.3f}, "
+              f"max |LoRA B| {lora_b_norm(model):.3f} | val ROC-AUC {auc:.3f}, {len(np.unique(p_val)):,} distinct "
+              f"scores | train {t_train:.0f}s, total {time.time() - t0:.0f}s", flush=True)
         if auc > best_auc + 1e-4:
             best_auc, waited = auc, 0
             best_state = {"head": {k: v.detach().clone() for k, v in head.state_dict().items()},
@@ -419,7 +495,9 @@ if RUN_LORA:
             if waited >= PATIENCE:
                 break
     head.load_state_dict(best_state["head"]); model.load_state_dict(best_state["lora"], strict=False)
-    torch.save(best_state | {"rank": 8, "alpha": 8.0, "backbone": str(FM_RUN), "val_auc_history": hist},
+    torch.save(best_state | {"rank": 8, "alpha": 8.0, "backbone": str(FM_RUN), "val_auc_history": hist,
+                             "recipe": {"head_lr": HEAD_LR, "lora_lr": LORA_LR, "acc_users": ACC_USERS,
+                                        "neg_frac": NEG_FRAC, "head_dtype": "fp32", "backbone_mode": "eval"}},
                OUT / "lora_head.pt")
     record("B: LoRA + linear head", {"val": lora_scores(model, head, ds, data["val"]),
                                      "test": lora_scores(model, head, ds, data["test"])})

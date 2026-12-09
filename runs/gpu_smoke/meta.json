@@ -1,0 +1,19 @@
+{
+  "git_hash": "2cd31f28613fe7ed9f4e728f77c46e39d9804c4a",
+  "hardware": {
+    "cpu_count": 4,
+    "gpu": "NVIDIA A10G",
+    "gpu_count": 1,
+    "platform": "Linux-6.8.0-1069-aws-x86_64-with-glibc2.35"
+  },
+  "name": "gpu_smoke",
+  "seed": 0,
+  "tokenizer_hash": "9d46e48fc085bbea3daae79a2e7aac135ee109731a02c6e46c35044f2829ccc5",
+  "versions": {
+    "cuda": "13.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "python": "3.12.16",
+    "torch": "2.15.0+cu132"
+  }
+}
